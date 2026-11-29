@@ -1614,9 +1614,9 @@ img {
 }
 
 .connexion-info {
-    background-color: #ecfdf5;
-    border: 1px solid #a7f3d0;
-    color: #065f46;
+    background-color: #065f46;
+    border: 1px solid #065f46;
+    color: #ffffff;
     font-size: 13px;
     padding: 10px 14px;
     border-radius: var(--rayon);
@@ -2270,3 +2270,8 @@ img {
         text-align: center;
     }
 }
+
+
+
+
+/* etu */

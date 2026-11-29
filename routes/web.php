@@ -2,10 +2,14 @@
 
 use App\Http\Controllers\Admin\AdminInvitationController;
 use App\Http\Controllers\Auth\EtudiantAuthController;
+use App\Http\Controllers\Etudiant\MemoireController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
+/*
+| Routes Publiques
+*/
 Route::get('/', function () {
     return view('landing.index');
 })->name('landing-index');
@@ -18,6 +22,9 @@ Route::get('/catalogue/details', function () {
     return view('catalogue.details');
 })->name('catalogue-details');
 
+/*
+| Authentification Invités (Étudiants OTP & Inscription Admin)
+*/
 Route::middleware('guest')->group(function () {
     Route::prefix('etudiant')->name('etudiant.')->group(function () {
         Route::get('/login', [EtudiantAuthController::class, 'showLoginForm'])->name('login');
@@ -30,7 +37,12 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [AdminInvitationController::class, 'completeRegistration'])->name('register.complete');
 });
 
+/*
+| Espace Authentifié (Redirection, Étudiant & Administration)
+*/
 Route::middleware('auth')->group(function () {
+    
+    // Redirection intelligente selon le rôle
     Route::get('/dashboard', function () {
         $user = Auth::user();
 
@@ -45,20 +57,37 @@ Route::middleware('auth')->group(function () {
         abort(403, 'Aucun rôle valide attribué à ce compte.');
     })->name('dashboard');
 
+    // Espace Étudiant (/espace-etudiant/...)
     Route::prefix('espace-etudiant')->name('etudiant.')->group(function () {
         Route::get('/', function () {
-            if (! Auth::user()->hasRole('etudiant')) {
-                abort(403, 'Accès réservé aux étudiants.');
-            }
+            abort_unless(Auth::user()->hasRole('etudiant'), 403, 'Accès réservé aux étudiants.');
             return view('etudiant.index');
         })->name('dashboard');
+
+        Route::get('/upload', function () {
+            abort_unless(Auth::user()->hasRole('etudiant'), 403, 'Accès réservé aux étudiants.');
+            return app(MemoireController::class)->create();
+        })->name('upload');
+
+        Route::post('/upload', function (\Illuminate\Http\Request $request) {
+            abort_unless(Auth::user()->hasRole('etudiant'), 403, 'Accès réservé aux étudiants.');
+            return app(MemoireController::class)->store($request);
+        })->name('memoires.store');
+
+        Route::get('/profil', function () {
+            abort_unless(Auth::user()->hasRole('etudiant'), 403, 'Accès réservé aux étudiants.');
+            return view('etudiant.profile');
+        })->name('profile');
     });
 
+    // Espace Administration (/administration/...)
     Route::prefix('administration')->name('admin.')->group(function () {
         Route::get('/', function () {
-            if (! Auth::user()->hasAnyRole(['admin', 'chef_departement', 'bibliothecaire'])) {
-                abort(403, 'Accès réservé à l’administration.');
-            }
+            abort_unless(
+                Auth::user()->hasAnyRole(['admin', 'chef_departement', 'bibliothecaire']),
+                403,
+                'Accès réservé à l’administration.'
+            );
             return view('admin.index');
         })->name('dashboard');
 
@@ -68,6 +97,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('/membres/invitations/{user}', [AdminInvitationController::class, 'destroy'])->name('membres.destroy');
     });
 
+    // Profil utilisateur (Breeze)
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
