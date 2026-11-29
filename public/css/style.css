@@ -78,141 +78,6 @@ img {
     display: none !important;
 }
 
-/* Barre de navigation */
-
-.navbar {
-    background: var(--fond-bandeau);
-    border-bottom: 1px solid var(--bordure-bandeau);
-    padding: 6px 24px;
-}
-
-.navbar-conteneur {
-    max-width: var(--largeur-max);
-    margin: 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-}
-
-.navbar-logo {
-    font-size: 20px;
-    font-weight: 800;
-    letter-spacing: 0.5px;
-    color: var(--texte-titre);
-    text-decoration: none;
-    flex-shrink: 0;
-}
-
-.navbar-recherche {
-    flex: 1;
-    max-width: 480px;
-    display: flex;
-    align-items: center;
-    background-color: var(--fond-bandeau);
-    border: 1px solid var(--separateur);
-    border-radius: var(--rayon);
-    padding: 0 12px;
-    height: 34px;
-    overflow: hidden;
-    transition:
-        border-color 0.2s ease,
-        box-shadow 0.2s ease;
-}
-
-.navbar-recherche:focus-within {
-    background-color: var(--fond-bandeau);
-    border-color: var(--bleu-bouton);
-}
-
-.navbar-recherche input {
-    flex: 1;
-    min-width: 0;
-    height: 100%;
-    border: none !important;
-    background-color: var(--fond-bandeau) !important;
-    font-family: inherit;
-    font-size: 14px;
-    color: var(--texte) !important;
-    outline: none !important;
-    box-shadow: none !important;
-    -webkit-appearance: none;
-    appearance: none;
-}
-
-.navbar-recherche input:focus,
-.navbar-recherche input:active,
-.navbar-recherche input:-webkit-autofill {
-    background-color: var(--fond-bandeau) !important;
-    -webkit-box-shadow: 0 0 0 30px var(--fond-bandeau) inset !important;
-    -webkit-text-fill-color: var(--texte) !important;
-}
-
-.navbar-recherche input::-webkit-search-cancel-button {
-    -webkit-appearance: none;
-    appearance: none;
-}
-
-.navbar-recherche button {
-    background: none;
-    border: none;
-    padding: 0;
-    margin-left: 8px;
-    cursor: pointer;
-    color: var(--texte-discret);
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
-}
-
-.navbar-recherche button:hover {
-    color: var(--bleu);
-}
-
-.navbar-actions {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    flex-shrink: 0;
-}
-
-.navbar-lien {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: none;
-    border: none;
-    padding: 2px 4px;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--texte);
-    text-decoration: none;
-    cursor: pointer;
-}
-
-.navbar-lien:hover {
-    color: var(--texte-titre);
-}
-
-.btn-principal {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--bleu-bouton);
-    color: var(--texte-sur-fonce);
-    font-size: 13px;
-    font-weight: 600;
-    text-decoration: none;
-    padding: 6px 14px;
-    border-radius: var(--rayon);
-    transition: background-color 0.2s ease;
-}
-
-.btn-principal:hover {
-    background: var(--bleu-survol);
-}
-
 /* Hero */
 
 .hero {
@@ -2129,5 +1994,279 @@ img {
     .admin-main {
         border-radius: 0;
         border-left: none;
+    }
+}
+
+
+/* ==========================================================
+   SECTION : À PROPOS
+   Les variables ont une valeur de secours : si ton style.css
+   utilise d'autres noms, ça marche quand même.
+   ========================================================== */
+.apropos {
+    background: #ffffff;
+    padding: 5rem 1.5rem;
+}
+
+.apropos-conteneur {
+    max-width: var(--largeur-max, 1200px);
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 4rem;
+    align-items: start;
+}
+
+.apropos-etiquette,
+.plagiat-etiquette {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0 0 1rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--bleu, #2342ae);
+}
+
+.apropos-etiquette::before,
+.plagiat-etiquette::before {
+    content: "";
+    width: 1.5rem;
+    height: 3px;
+    background: #facf24;
+}
+
+.apropos-texte h2,
+.plagiat-entete h2 {
+    margin: 0 0 1.25rem;
+    font-size: clamp(1.6rem, 3vw, 2.25rem);
+    line-height: 1.2;
+    font-weight: 700;
+    color: #242d3a;
+    letter-spacing: -0.015em;
+}
+
+.apropos-texte p,
+.plagiat-entete p {
+    margin: 0 0 1.5rem;
+    font-size: 1rem;
+    line-height: 1.7;
+    color: var(--texte, #3a4352);
+}
+
+.apropos-lien,
+.plagiat-lien {
+    display: inline-block;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.apropos-lien {
+    color: var(--bleu, #2342ae);
+    padding-bottom: 0.15rem;
+    border-bottom: 2px solid var(--bleu, #2342ae);
+}
+
+.apropos-lien:hover {
+    color: var(--bleu-survol, #1c378f);
+    border-color: var(--bleu-survol, #1c378f);
+}
+
+/* Liste numérotée, sans cartes : juste des filets */
+.apropos-liste {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-bottom: 1px solid #e9ecf7;
+}
+
+.apropos-item {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr);
+    gap: 1rem;
+    padding: 1.5rem 0;
+    border-top: 1px solid #e9ecf7;
+}
+
+.apropos-num {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--bleu, #2342ae);
+    font-variant-numeric: tabular-nums;
+    padding-top: 0.15rem;
+}
+
+.apropos-item h3 {
+    margin: 0 0 0.4rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #242d3a;
+}
+
+.apropos-item p {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.65;
+    color: var(--texte, #3a4352);
+}
+
+/* ==========================================================
+   SECTION : VÉRIFICATION DU PLAGIAT
+   ========================================================== */
+.plagiat {
+    background: var(--fond-page, #f9fafb);
+    border-top: 1px solid #e9ecf7;
+    border-bottom: 1px solid #e9ecf7;
+    padding: 5rem 1.5rem;
+}
+
+.plagiat-conteneur {
+    max-width: var(--largeur-max, 1200px);
+    margin: 0 auto;
+}
+
+.plagiat-entete {
+    max-width: 640px;
+    margin-bottom: 3rem;
+}
+
+.plagiat-entete p {
+    margin-bottom: 0;
+}
+
+.plagiat-etapes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2rem;
+}
+
+.plagiat-etape {
+    padding-top: 1.1rem;
+    border-top: 2px solid #cad4e0;
+}
+
+/* La dernière étape (soumission) est marquée en bleu */
+.plagiat-etape:last-child {
+    border-top-color: var(--bleu, #2342ae);
+}
+
+.plagiat-etape-num {
+    display: block;
+    margin-bottom: 0.6rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #64738a;
+}
+
+.plagiat-etape:last-child .plagiat-etape-num {
+    color: var(--bleu, #2342ae);
+}
+
+.plagiat-etape h3 {
+    margin: 0 0 0.45rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #242d3a;
+}
+
+.plagiat-etape p {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    color: var(--texte, #3a4352);
+}
+
+.plagiat-pied {
+    margin-top: 3rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid #e9ecf7;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+}
+
+.plagiat-regle {
+    margin: 0;
+    padding-left: 1rem;
+    border-left: 3px solid #facf24;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.5;
+    color: #242d3a;
+}
+
+.plagiat-lien {
+    flex-shrink: 0;
+    background: var(--bleu-bouton, #2a52c0);
+    color: #ffffff;
+    padding: 0.7rem 1.3rem;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+.plagiat-lien:hover {
+    background: var(--bleu-survol, #1c378f);
+}
+
+/* ==========================================================
+   RESPONSIVE
+   ========================================================== */
+@media (max-width: 992px) {
+    .apropos,
+    .plagiat {
+        padding: 3.5rem 1.25rem;
+    }
+
+    .apropos-conteneur {
+        grid-template-columns: 1fr;
+        gap: 2.5rem;
+    }
+
+    .plagiat-etapes {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 2rem 1.5rem;
+    }
+}
+
+@media (max-width: 560px) {
+    .apropos,
+    .plagiat {
+        padding: 2.75rem 1rem;
+    }
+
+    .apropos-item {
+        grid-template-columns: 2.25rem minmax(0, 1fr);
+        gap: 0.75rem;
+        padding: 1.25rem 0;
+    }
+
+    .plagiat-entete {
+        margin-bottom: 2rem;
+    }
+
+    .plagiat-etapes {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+    }
+
+    .plagiat-pied {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1.25rem;
+        margin-top: 2rem;
+    }
+
+    .plagiat-lien {
+        text-align: center;
     }
 }
