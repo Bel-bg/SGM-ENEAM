@@ -6,7 +6,9 @@
 
         <main>
             @include('includes.hero')
+            @include('includes.apropos')
             @include('includes.topmemoire')
+            @include('includes.plagiat')
             @include('includes.faq')
             @yield('content')
         </main>

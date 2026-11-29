@@ -22,17 +22,8 @@
            class="admin-nav-lien {{ request()->routeIs('admin.dashboard') ? 'est-actif' : '' }}">
             <span class="admin-nav-lien-gauche">
                 <i class="bi bi-house-door-fill nav-icone"></i>
-                <span>Dashboard</span>
+                <span>Accueil</span>
             </span>
-        </a>
-
-        <!-- Étudiants (Accès direct) -->
-        <a href="#" class="admin-nav-lien">
-            <span class="admin-nav-lien-gauche">
-                <i class="bi bi-people-fill nav-icone"></i>
-                <span>Étudiants</span>
-            </span>
-            <i class="bi bi-chevron-down nav-chevron"></i>
         </a>
 
         <!-- Mémoires (Menu déroulant) -->
@@ -80,7 +71,7 @@
                     <li>
                         <a href="{{ route('admin.membres.index') }}"
                            class="admin-sous-lien {{ request()->routeIs('admin.membres.*') ? 'est-actif' : '' }}">
-                            Utilisateurs &amp; Invitations
+                            Utilisateurs
                         </a>
                     </li>
                 @endif
