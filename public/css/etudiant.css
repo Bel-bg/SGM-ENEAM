@@ -1,0 +1,213 @@
+==========================================================================
+Espace Étudiant
+========================================================================== */
+.etudiant-dashboard-main {
+flex: 1;
+background-color: #f8fafc;
+padding: 36px 20px 80px;
+font-family: var(--police-titre);
+}
+.etudiant-dashboard-conteneur {
+max-width: var(--largeur-max);
+margin: 0 auto;
+}
+/* Ruban pleine largeur sur fond blanc */
+.etudiant-ruban {
+width: 100%;
+background-color: var(--fond-bandeau);
+border-top: 1px solid #f1f5f9;
+border-bottom: 1px solid #e2e8f0;
+padding: 20px 0;
+font-family: var(--police-titre);
+}
+.etudiant-ruban-conteneur {
+max-width: var(--largeur-max);
+margin: 0 auto;
+padding: 0 24px;
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 20px;
+}
+.etudiant-ruban-gauche {
+display: flex;
+flex-direction: column;
+gap: 8px;
+}
+.etudiant-titre {
+font-size: 1.55rem;
+font-weight: 700;
+color: #2563eb;
+margin: 0;
+line-height: 1.2;
+}
+.etudiant-titre-barre {
+display: block;
+width: 48px;
+height: 3.5px;
+background-color: #2563eb;
+border-radius: 2px;
+}
+.etudiant-ruban-droite {
+display: flex;
+align-items: center;
+gap: 14px;
+}
+.etudiant-avatar {
+width: 42px;
+height: 42px;
+border-radius: 10px;
+background-color: #4f6ef7;
+color: #ffffff;
+display: flex;
+align-items: center;
+justify-content: center;
+flex-shrink: 0;
+}
+.etudiant-infos {
+display: flex;
+flex-direction: column;
+line-height: 1.3;
+padding-right: 8px;
+}
+.etudiant-statut {
+font-size: 0.72rem;
+color: #64748b;
+}
+.etudiant-nom {
+font-size: 0.9rem;
+font-weight: 700;
+color: #0f172a;
+}
+.etudiant-details {
+font-size: 0.76rem;
+color: #2563eb;
+font-weight: 500;
+}
+.etudiant-form-logout {
+margin: 0;
+}
+.etudiant-btn-deconnexion {
+display: inline-flex;
+align-items: center;
+gap: 7px;
+background-color: #ffffff;
+color: #dc2626;
+border: 1px solid #e2e8f0;
+border-radius: 8px;
+padding: 9px 14px;
+font-size: 0.8rem;
+font-weight: 600;
+cursor: pointer;
+white-space: nowrap;
+transition: all 0.2s ease;
+}
+.etudiant-btn-deconnexion:hover {
+background-color: #fef2f2;
+border-color: #fca5a5;
+}
+/* Grille des cartes */
+.etudiant-grille {
+display: grid;
+grid-template-columns: repeat(2, 1fr);
+gap: 24px;
+}
+.etudiant-carte {
+background: #ffffff;
+border: 1px solid #e2e8f0;
+border-radius: 14px;
+padding: 22px;
+box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+display: flex;
+flex-direction: column;
+gap: 18px;
+}
+.etudiant-carte-haut {
+display: flex;
+align-items: flex-start;
+gap: 14px;
+}
+.etudiant-icone {
+width: 44px;
+height: 44px;
+border-radius: 10px;
+display: flex;
+align-items: center;
+justify-content: center;
+color: #ffffff;
+flex-shrink: 0;
+}
+.icone-bleu {
+background-color: #3b82f6;
+}
+.icone-cyan {
+background-color: #0ea5e9;
+}
+.icone-violet {
+background-color: #8b5cf6;
+}
+.icone-vert {
+background-color: #10b981;
+}
+.etudiant-carte-titre {
+font-size: 1.05rem;
+font-weight: 700;
+color: #0f172a;
+margin: 0 0 4px 0;
+}
+.etudiant-carte-desc {
+font-size: 0.82rem;
+color: #64748b;
+margin: 0;
+line-height: 1.4;
+}
+.etudiant-carte-liens {
+display: flex;
+flex-direction: column;
+gap: 10px;
+}
+.etudiant-lien-item {
+display: flex;
+justify-content: space-between;
+align-items: center;
+padding: 12px 14px;
+border: 1px solid #f1f5f9;
+border-radius: 10px;
+background-color: #f8fafc;
+text-decoration: none;
+transition: all 0.2s ease;
+}
+.etudiant-lien-item:hover {
+background-color: #eff6ff;
+border-color: #bfdbfe;
+}
+.etudiant-lien-item strong {
+display: block;
+font-size: 0.88rem;
+color: #1e293b;
+margin-bottom: 2px;
+}
+.etudiant-lien-item span {
+display: block;
+font-size: 0.76rem;
+color: #64748b;
+}
+.etudiant-fleche {
+font-size: 1.3rem;
+color: #94a3b8;
+font-weight: 600;
+margin-left: 10px;
+}
+@media (max-width: 768px) {
+.etudiant-ruban-conteneur {
+flex-direction: column;
+align-items: flex-start;
+}
+.etudiant-ruban-droite {
+flex-wrap: wrap;
+width: 100%;
+}
+.etudiant-grille {
+grid-template-columns: 1fr;
+}
+}

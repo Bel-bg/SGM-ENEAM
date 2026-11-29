@@ -5,6 +5,7 @@
             [SGM-ENEAM | Retrouver toute l'archive des mémoire de l'ENEAM]
         </title>
         <link rel="stylesheet" href="{{ asset('css/style.css') }}" />
+        <link rel="stylesheet" href="{{ asset('css/etudiant.css') }}" />
 
     @vite(['resources/css/style.css'])
         <link

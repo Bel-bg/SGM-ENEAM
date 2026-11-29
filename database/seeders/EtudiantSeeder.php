@@ -25,7 +25,7 @@ class EtudiantSeeder extends Seeder
                 'annee_scolaire' => '2026-2027',
             ],
             [
-                'matricule'      => '10147925',
+                'matricule'      => '11147925',
                 'name'           => 'AKONDE',
                 'prenom'         => 'Daniel',
                 'email'          => 'akondedaniel27@gmail.com',

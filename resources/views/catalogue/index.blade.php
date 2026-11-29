@@ -15,9 +15,9 @@
 
         <!-- PDF.js -->
         @include('catalogue.pdf-js')
+
     </body>
 </html>
 
 
 <!-- PDF -->
-@include('catalogue.pdf-js')
