@@ -14,6 +14,7 @@
         />
         <!-- Navbar + footer partagés avec le catalogue -->
         <link rel="stylesheet" href="{{ asset('assets/style.css') }}" />
+        
     </head>
 
     <body class="dt-page-detail">
@@ -181,7 +182,7 @@
                 <a href="{{ route('catalogue-details')  }}" class="dt-suggestion">
                     <div class="dt-vignette">
                         <span class="dt-badge">PDF</span
-                        ><canvas data-pdf="docs/main.pdf"></canvas>
+                        ><canvas data-pdf={{ asset('prototype/docs/main.pdf') }}"></canvas>
                     </div>
                     <div class="dt-sug-infos">
                         <span>489 vues</span>
@@ -195,7 +196,7 @@
                 <a href="{{ route('catalogue-details')  }}" class="dt-suggestion">
                     <div class="dt-vignette">
                         <span class="dt-badge">PDF</span
-                        ><canvas data-pdf="docs/main.pdf"></canvas>
+                        ><canvas data-pdf={{ asset('prototype/docs/main.pdf') }}"></canvas>
                     </div>
                     <div class="dt-sug-infos">
                         <span>312 vues</span>
@@ -209,7 +210,7 @@
                 <a href="{{ route('catalogue-details')  }}" class="dt-suggestion">
                     <div class="dt-vignette">
                         <span class="dt-badge">PDF</span
-                        ><canvas data-pdf="docs/main.pdf"></canvas>
+                        ><canvas data-pdf={{ asset('prototype/docs/main.pdf') }}"></canvas>
                     </div>
                     <div class="dt-sug-infos">
                         <span>650 vues</span>
@@ -223,7 +224,7 @@
                 <a href="{{ route('catalogue-details')  }}" class="dt-suggestion">
                     <div class="dt-vignette">
                         <span class="dt-badge">PDF</span
-                        ><canvas data-pdf="docs/main.pdf"></canvas>
+                        ><canvas data-pdf={{ asset('prototype/docs/main.pdf') }}"></canvas>
                     </div>
                     <div class="dt-sug-infos">
                         <span>201 vues</span>
@@ -324,7 +325,7 @@
                ESTCONNECTE : à remplacer par l'état réel de la session
                (cookie / API). Pour tester : {{ route('catalogue-details')  }}?connecte=1
                ===================================================== */
-            const SOURCE_PDF = "docs/main.pdf";
+            const SOURCE_PDF = "{{ asset('prototype/docs/main.pdf') }}";
             const PAGES_LIBRES = 1; // pages lisibles sans connexion
             const PAGES_FLOUES = 1; // pages floutées affichées derrière le mur
             const ESTCONNECTE =
