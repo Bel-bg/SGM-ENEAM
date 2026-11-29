@@ -36,7 +36,7 @@
         </a>
 
         <!-- Mémoires (Menu déroulant) -->
-        <div class="admin-nav-accordeon">
+        <div class="admin-nav-accordeon {{ request()->routeIs('plagiat.*', 'admin.memoires.*') ? 'est-ouvert' : '' }}">
             <button type="button" class="admin-nav-lien" onclick="toggleAdminMenu(this)">
                 <span class="admin-nav-lien-gauche">
                     <i class="bi bi-tag-fill nav-icone"></i>
@@ -47,6 +47,20 @@
             <ul class="admin-sous-menu">
                 <li><a href="#" class="admin-sous-lien">À valider</a></li>
                 <li><a href="#" class="admin-sous-lien">Archives publiées</a></li>
+                @if (Auth::user()->hasAnyRole(['admin', 'chef_departement', 'bibliothecaire']))
+                    <li>
+                        <a href="{{ route('admin.memoires.index') }}"
+                           class="admin-sous-lien {{ request()->routeIs('admin.memoires.*') ? 'est-actif' : '' }}">
+                            Base de comparaison
+                        </a>
+                    </li>
+                @endif
+                <li>
+                    <a href="{{ route('plagiat.index') }}"
+                       class="admin-sous-lien {{ request()->routeIs('plagiat.*') ? 'est-actif' : '' }}">
+                        Détection de plagiat
+                    </a>
+                </li>
                 <li><a href="{{ route('catalogue-index') }}" target="_blank" class="admin-sous-lien">Catalogue public</a></li>
             </ul>
         </div>

@@ -27,14 +27,14 @@ class AdminInvitationController extends Controller
         // Membres déjà inscrits et actifs
         $membres = User::with(['roles', 'filiere'])
             ->whereNull('invitation_token')
-            ->whereHas('roles', fn($q) => $q->whereIn('nom', $rolesAdmin))
+            ->whereHas('roles', fn ($q) => $q->whereIn('nom', $rolesAdmin))
             ->latest()
             ->get();
 
         // Invitations envoyées en attente de finalisation
         $invitationsEnAttente = User::with(['roles', 'filiere'])
             ->whereNotNull('invitation_token')
-            ->whereHas('roles', fn($q) => $q->whereIn('nom', $rolesAdmin))
+            ->whereHas('roles', fn ($q) => $q->whereIn('nom', $rolesAdmin))
             ->latest()
             ->get();
 
@@ -50,8 +50,8 @@ class AdminInvitationController extends Controller
         }
 
         $request->validate([
-            'email'      => ['required', 'email'],
-            'role'       => ['required', 'in:admin,chef_departement,bibliothecaire'],
+            'email' => ['required', 'email'],
+            'role' => ['required', 'in:admin,chef_departement,bibliothecaire'],
             'filiere_id' => ['required_if:role,chef_departement', 'nullable', 'exists:filieres,id'],
         ], [
             'filiere_id.required_if' => 'Veuillez sélectionner la filière pour un Chef de département.',
@@ -83,8 +83,8 @@ class AdminInvitationController extends Controller
         $token = Str::random(64);
 
         $invite = User::create([
-            'email'            => $email,
-            'filiere_id'       => $request->role === 'chef_departement' ? $request->filiere_id : null,
+            'email' => $email,
+            'filiere_id' => $request->role === 'chef_departement' ? $request->filiere_id : null,
             'invitation_token' => $token,
         ]);
 
@@ -93,7 +93,7 @@ class AdminInvitationController extends Controller
         $this->envoyerMailInvitation($invite, $request->role, $token);
 
         return redirect()->route('admin.membres.index')
-            ->with('status', 'Invitation envoyée avec succès à ' . $invite->email . ' !');
+            ->with('status', 'Invitation envoyée avec succès à '.$invite->email.' !');
     }
 
     /**
@@ -109,7 +109,7 @@ class AdminInvitationController extends Controller
         $this->envoyerMailInvitation($user, $roleNom, $user->invitation_token);
 
         return redirect()->route('admin.membres.index')
-            ->with('status', 'L’e-mail d’invitation a été renvoyé à ' . $user->email . '.');
+            ->with('status', 'L’e-mail d’invitation a été renvoyé à '.$user->email.'.');
     }
 
     /**
@@ -126,7 +126,7 @@ class AdminInvitationController extends Controller
         $user->delete();
 
         return redirect()->route('admin.membres.index')
-            ->with('status', 'L’invitation pour ' . $email . ' a été annulée.');
+            ->with('status', 'L’invitation pour '.$email.' a été annulée.');
     }
 
     public function showRegisterForm(Request $request)
@@ -151,20 +151,20 @@ class AdminInvitationController extends Controller
     public function completeRegistration(Request $request)
     {
         $request->validate([
-            'token'    => ['required', 'string'],
-            'name'     => ['required', 'string', 'max:255'],
-            'prenom'   => ['required', 'string', 'max:255'],
+            'token' => ['required', 'string'],
+            'name' => ['required', 'string', 'max:255'],
+            'prenom' => ['required', 'string', 'max:255'],
             'password' => ['required', 'confirmed', Password::defaults()],
         ]);
 
         $invite = User::where('invitation_token', $request->token)->firstOrFail();
 
         $invite->update([
-            'name'              => strtoupper(trim($request->name)),
-            'prenom'            => trim($request->prenom),
-            'password'          => Hash::make($request->password),
+            'name' => strtoupper(trim($request->name)),
+            'prenom' => trim($request->prenom),
+            'password' => Hash::make($request->password),
             'email_verified_at' => now(),
-            'invitation_token'  => null,
+            'invitation_token' => null,
         ]);
 
         Auth::login($invite);
@@ -177,9 +177,9 @@ class AdminInvitationController extends Controller
     private function envoyerMailInvitation(User $invite, string $roleNom, string $token): void
     {
         $labels = [
-            'admin'            => 'Administrateur (Accès complet)',
+            'admin' => 'Administrateur (Accès complet)',
             'chef_departement' => 'Chef de Département',
-            'bibliothecaire'   => 'Bibliothécaire',
+            'bibliothecaire' => 'Bibliothécaire',
         ];
 
         $urlInscription = route('register', ['token' => $token]);

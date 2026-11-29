@@ -1,19 +1,39 @@
 <?php
 
-test('registration screen can be rendered', function () {
-    $response = $this->get('/register');
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Support\Str;
 
-    $response->assertStatus(200);
+test('the public registration screen is disabled without an invitation', function () {
+    $this->get('/register')->assertForbidden();
 });
 
-test('new users can register', function () {
+test('an invited user can complete their registration', function () {
+    $role = Role::firstOrCreate(['nom' => 'bibliothecaire']);
+    $invite = User::factory()->create([
+        'email' => 'invite@eneam.bj',
+        'password' => null,
+        'invitation_token' => Str::random(64),
+    ]);
+    $invite->roles()->attach($role);
+
+    $this->get('/register?token='.$invite->invitation_token)
+        ->assertOk();
+
     $response = $this->post('/register', [
-        'name' => 'Test User',
-        'email' => 'test@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
+        'token' => $invite->invitation_token,
+        'name' => 'Test',
+        'prenom' => 'User',
+        'password' => 'Password@1234',
+        'password_confirmation' => 'Password@1234',
     ]);
 
     $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $response->assertRedirect(route('admin.dashboard', absolute: false));
+
+    $invite->refresh();
+
+    expect($invite->invitation_token)->toBeNull()
+        ->and($invite->name)->toBe('TEST')
+        ->and($invite->prenom)->toBe('User');
 });

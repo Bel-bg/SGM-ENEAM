@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminInvitationController;
+use App\Http\Controllers\Admin\MemoireController;
 use App\Http\Controllers\Auth\EtudiantAuthController;
+use App\Http\Controllers\PlagiarismController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -50,6 +52,7 @@ Route::middleware('auth')->group(function () {
             if (! Auth::user()->hasRole('etudiant')) {
                 abort(403, 'Accès réservé aux étudiants.');
             }
+
             return view('etudiant.index');
         })->name('dashboard');
     });
@@ -59,6 +62,7 @@ Route::middleware('auth')->group(function () {
             if (! Auth::user()->hasAnyRole(['admin', 'chef_departement', 'bibliothecaire'])) {
                 abort(403, 'Accès réservé à l’administration.');
             }
+
             return view('admin.index');
         })->name('dashboard');
 
@@ -67,6 +71,23 @@ Route::middleware('auth')->group(function () {
         Route::post('/membres/invitations/{user}/renvoyer', [AdminInvitationController::class, 'resend'])->name('membres.resend');
         Route::delete('/membres/invitations/{user}', [AdminInvitationController::class, 'destroy'])->name('membres.destroy');
     });
+
+    Route::prefix('plagiat')->name('plagiat.')->group(function () {
+        Route::get('/', [PlagiarismController::class, 'index'])->name('index');
+        Route::post('/televerser', [PlagiarismController::class, 'uploadChunk'])->name('upload');
+        Route::post('/analyser', [PlagiarismController::class, 'analyze'])->name('analyze');
+        Route::get('/memoire/{memoire}/fichier', [PlagiarismController::class, 'fichier'])->name('memoire');
+    });
+
+    Route::middleware('role:admin,chef_departement,bibliothecaire')
+        ->prefix('administration/memoires')
+        ->name('admin.memoires.')
+        ->group(function () {
+            Route::get('/', [MemoireController::class, 'index'])->name('index');
+            Route::post('/televerser', [MemoireController::class, 'uploadChunk'])->name('upload');
+            Route::post('/', [MemoireController::class, 'store'])->name('store');
+            Route::delete('/{memoire}', [MemoireController::class, 'destroy'])->name('destroy');
+        });
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
