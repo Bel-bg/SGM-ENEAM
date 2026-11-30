@@ -1,3 +1,19 @@
+@php
+    $etudiantId = Auth::user()->etudiant->id ?? Auth::id();
+    $dernierMemoire = \App\Models\Memoire::where('etudiant_id', $etudiantId)->latest()->first();
+
+    $statutLibelle = match($dernierMemoire->statut ?? null) {
+        'soumis'           => 'Statut : Soumis (en attente du département)',
+        'en_correction'    => 'Statut : En cours de correction',
+        'valide_encadreur' => 'Statut : Validé par l’encadreur',
+        'valide_chef_dep'  => 'Statut : Validé par le département',
+        'soutenu'          => 'Statut : Soutenu',
+        'archive'          => 'Statut : Publié dans le catalogue',
+        'rejete'           => 'Statut : Rejeté - Action requise',
+        default            => 'Consultez le statut et les impressions',
+    };
+@endphp
+
 <!-- Grille des modules SGM-ENEAM -->
 <div class="etudiant-grille">
 
@@ -27,10 +43,11 @@
                     </svg>
                 </span>
             </a>
-            <a href="#" class="etudiant-lien-item">
+
+            <a href="{{ route('etudiant.suivi') }}" class="etudiant-lien-item">
                 <div>
                     <strong>Suivi & Statistiques</strong>
-                    <span>Consultez le statut et les impressions</span>
+                    <span>{{ $statutLibelle }}</span>
                 </div>
                 <span class="etudiant-fleche">
                     <svg xmlns="http://w3.org" width="16" height="16" fill="currentColor" class="bi bi-chevron-right" viewBox="0 0 16 16">
@@ -67,6 +84,7 @@
                     </svg>
                 </span>
             </a>
+
             <a href="#" class="etudiant-lien-item">
                 <div>
                     <strong>Mes mémoires favoris</strong>

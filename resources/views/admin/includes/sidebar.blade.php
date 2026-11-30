@@ -27,7 +27,7 @@
         </a>
 
         <!-- Mémoires (Menu déroulant) -->
-        <div class="admin-nav-accordeon">
+        <div class="admin-nav-accordeon {{ request()->routeIs('admin.memoires.*') ? 'est-ouvert' : '' }}">
             <button type="button" class="admin-nav-lien" onclick="toggleAdminMenu(this)">
                 <span class="admin-nav-lien-gauche">
                     <i class="bi bi-tag-fill nav-icone"></i>
@@ -36,8 +36,19 @@
                 <i class="bi bi-chevron-down nav-chevron"></i>
             </button>
             <ul class="admin-sous-menu">
-                <li><a href="#" class="admin-sous-lien">À valider</a></li>
-                <li><a href="#" class="admin-sous-lien">Archives publiées</a></li>
+                <li>
+                    <a href="{{ route('admin.memoires.index') }}"
+                       class="admin-sous-lien {{ request()->routeIs('admin.memoires.index') ? 'est-actif' : '' }}">
+                        À valider
+                    </a>
+                </li>
+                <li>
+    <a href="{{ route('admin.memoires.archives') }}"
+       class="admin-sous-lien {{ request()->routeIs('admin.memoires.archives') ? 'est-actif' : '' }}">
+        Archives publiées
+    </a>
+</li>
+
                 <li><a href="{{ route('catalogue-index') }}" target="_blank" class="admin-sous-lien">Catalogue public</a></li>
             </ul>
         </div>
