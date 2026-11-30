@@ -16,39 +16,39 @@ class EtudiantSeeder extends Seeder
 
         $etudiants = [
             [
-                'matricule'      => '10584925',
-                'name'           => 'FIODEKANHOUN',
-                'prenom'         => 'Belmonde',
-                'email'          => 'beldev87@gmail.com',
-                'filiere'        => 'Informatique de Gestion',
-                'niveau'         => 'Licence 3',
+                'matricule' => '10584925',
+                'name' => 'FIODEKANHOUN',
+                'prenom' => 'Belmonde',
+                'email' => 'beldev87@gmail.com',
+                'filiere' => 'Informatique de Gestion',
+                'niveau' => 'Licence 3',
                 'annee_scolaire' => '2026-2027',
             ],
             [
-                'matricule'      => '11147925',
-                'name'           => 'AKONDE',
-                'prenom'         => 'Daniel',
-                'email'          => 'akondedaniel27@gmail.com',
-                'filiere'        => 'Informatique de Gestion',
-                'niveau'         => 'Licence 3',
+                'matricule' => '11147925',
+                'name' => 'AKONDE',
+                'prenom' => 'Daniel',
+                'email' => 'akondedaniel27@gmail.com',
+                'filiere' => 'Informatique de Gestion',
+                'niveau' => 'Licence 3',
                 'annee_scolaire' => '2026-2027',
             ],
             [
-                'matricule'      => '12861024',
-                'name'           => 'LIAMIDI-AHOUNASOU',
-                'prenom'         => 'Atinukè Machekourath',
-                'email'          => 'liamidiahouansoumachekourath@gmail.com',
-                'filiere'        => 'Informatique de Gestion',
-                'niveau'         => 'Master 2',
+                'matricule' => '12861024',
+                'name' => 'LIAMIDI-AHOUNASOU',
+                'prenom' => 'Atinukè Machekourath',
+                'email' => 'liamidiahouansoumachekourath@gmail.com',
+                'filiere' => 'Informatique de Gestion',
+                'niveau' => 'Master 2',
                 'annee_scolaire' => '2026-2027',
             ],
             [
-                'matricule'      => '13207624',
-                'name'           => 'DJIVO',
-                'prenom'         => 'Gilchrist Onacisse',
-                'email'          => 'onacissedjivo873@gmail.com',
-                'filiere'        => 'Informatique de Gestion',
-                'niveau'         => 'Master 2',
+                'matricule' => '13207624',
+                'name' => 'DJIVO',
+                'prenom' => 'Gilchrist Onacisse',
+                'email' => 'onacissedjivo873@gmail.com',
+                'filiere' => 'Informatique de Gestion',
+                'niveau' => 'Master 2',
                 'annee_scolaire' => '2026-2027',
             ],
         ];
@@ -58,8 +58,8 @@ class EtudiantSeeder extends Seeder
             $user = User::updateOrCreate(
                 ['email' => $data['email']],
                 [
-                    'name'     => $data['name'],
-                    'prenom'   => $data['prenom'],
+                    'name' => $data['name'],
+                    'prenom' => $data['prenom'],
                     'password' => null,
                 ]
             );
@@ -71,9 +71,9 @@ class EtudiantSeeder extends Seeder
             Etudiant::updateOrCreate(
                 ['matricule' => $data['matricule']],
                 [
-                    'user_id'        => $user->id,
-                    'filiere'        => $data['filiere'],
-                    'niveau'         => $data['niveau'],
+                    'user_id' => $user->id,
+                    'filiere' => $data['filiere'],
+                    'niveau' => $data['niveau'],
                     'annee_scolaire' => $data['annee_scolaire'],
                 ]
             );

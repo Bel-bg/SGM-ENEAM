@@ -16,9 +16,14 @@ class Memoire extends Model
         'encadreur_id',
         'encadreur_nom',
         'titre',
+        'auteur',
+        'annee',
+        'filiere',
         'mots_cles',
         'resume',
         'fichier_pdf',
+        'fichier',
+        'texte',
         'statut',
         'taux_plagiat',
         'commentaire_rejet',
@@ -43,5 +48,10 @@ class Memoire extends Model
     public function encadreur()
     {
         return $this->belongsTo(User::class, 'encadreur_id');
+    }
+
+    public function estExploitable(): bool
+    {
+        return filled($this->texte);
     }
 }

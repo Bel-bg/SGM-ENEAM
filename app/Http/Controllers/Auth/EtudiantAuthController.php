@@ -52,7 +52,7 @@ class EtudiantAuthController extends Controller
         session(['etudiant_matricule_otp' => $etudiant->matricule]);
 
         return redirect()->route('etudiant.otp.form')
-            ->with('status', 'Un code de vérification a été envoyé à votre adresse e-mail (' . $this->masquerEmail($user->email) . ').');
+            ->with('status', 'Un code de vérification a été envoyé à votre adresse e-mail ('.$this->masquerEmail($user->email).').');
     }
 
     public function showOtpForm()
@@ -105,6 +105,7 @@ class EtudiantAuthController extends Controller
     {
         [$nom, $domaine] = explode('@', $email);
         $debut = substr($nom, 0, 2);
-        return $debut . str_repeat('*', max(strlen($nom) - 2, 3)) . '@' . $domaine;
+
+        return $debut.str_repeat('*', max(strlen($nom) - 2, 3)).'@'.$domaine;
     }
 }

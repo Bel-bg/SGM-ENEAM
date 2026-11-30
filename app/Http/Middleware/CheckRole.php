@@ -17,7 +17,7 @@ class CheckRole
     {
         $user = $request->user();
 
-        if (!$user || !$user->hasAnyRole($roles)) {
+        if (! $user || ! $user->hasAnyRole($roles)) {
             abort(403, 'Accès non autorisé pour votre profil.');
         }
 

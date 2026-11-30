@@ -1,12 +1,15 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminInvitationController;
+use App\Http\Controllers\Admin\MemoireController as AdminMemoireController;
+use App\Http\Controllers\Admin\MemoireValidationController;
 use App\Http\Controllers\Auth\EtudiantAuthController;
 use App\Http\Controllers\Etudiant\MemoireController;
+use App\Http\Controllers\PlagiarismController;
 use App\Http\Controllers\ProfileController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Admin\MemoireValidationController;
 
 /*
 | Routes Publiques
@@ -15,11 +18,7 @@ Route::get('/', function () {
     return view('landing.index');
 })->name('landing-index');
 
-Route::get('/catalogue', function () {
-    return view('catalogue.index');
-})->name('catalogue-index');
-
-Route::get('/catalogue', function (\Illuminate\Http\Request $request) {
+Route::get('/catalogue', function (Request $request) {
     $query = \App\Models\Memoire::with(['etudiant', 'filiere', 'anneeAcademique'])
         ->where('statut', 'archive');
 
@@ -61,8 +60,6 @@ Route::get('/catalogue/details/{memoire?}', function ($memoire = null) {
     ]);
 })->name('catalogue-details');
 
-
-
 /*
 | Authentification Invités (Étudiants OTP & Inscription Admin)
 */
@@ -79,10 +76,10 @@ Route::middleware('guest')->group(function () {
 });
 
 /*
-| Espace Authentifié (Redirection, Étudiant & Administration)
+| Espace Authentifié (Redirection, Étudiant, Plagiat & Administration)
 */
 Route::middleware('auth')->group(function () {
-    
+
     // Redirection intelligente selon le rôle
     Route::get('/dashboard', function () {
         $user = Auth::user();
@@ -110,19 +107,28 @@ Route::middleware('auth')->group(function () {
             return app(MemoireController::class)->create();
         })->name('upload');
 
-        Route::post('/upload', function (\Illuminate\Http\Request $request) {
+        Route::post('/upload', function (Request $request) {
             abort_unless(Auth::user()->hasRole('etudiant'), 403, 'Accès réservé aux étudiants.');
             return app(MemoireController::class)->store($request);
         })->name('memoires.store');
+
         Route::get('/suivi', function () {
-    abort_unless(Auth::user()->hasRole('etudiant'), 403, 'Accès réservé aux étudiants.');
-    return view('etudiant.suivi');
-})->name('suivi');
+            abort_unless(Auth::user()->hasRole('etudiant'), 403, 'Accès réservé aux étudiants.');
+            return view('etudiant.suivi');
+        })->name('suivi');
 
         Route::get('/profil', function () {
             abort_unless(Auth::user()->hasRole('etudiant'), 403, 'Accès réservé aux étudiants.');
             return view('etudiant.profile');
         })->name('profile');
+    });
+
+    // Module Détection de Plagiat (Onacisse)
+    Route::prefix('plagiat')->name('plagiat.')->group(function () {
+        Route::get('/', [PlagiarismController::class, 'index'])->name('index');
+        Route::post('/televerser', [PlagiarismController::class, 'uploadChunk'])->name('upload');
+        Route::post('/analyser', [PlagiarismController::class, 'analyze'])->name('analyze');
+        Route::get('/memoire/{memoire}/fichier', [PlagiarismController::class, 'fichier'])->name('memoire');
     });
 
     // Espace Administration (/administration/...)
@@ -135,10 +141,22 @@ Route::middleware('auth')->group(function () {
             );
             return view('admin.index');
         })->name('dashboard');
-         Route::get('/memoires', [MemoireValidationController::class, 'index'])->name('memoires.index');
+
+        // Circuit de validation Chef de département & Bibliothécaire
+        Route::get('/memoires', [MemoireValidationController::class, 'index'])->name('memoires.index');
         Route::patch('/memoires/{memoire}/valider-chef', [MemoireValidationController::class, 'validerChefDep'])->name('memoires.valider-chef');
         Route::patch('/memoires/{memoire}/publier', [MemoireValidationController::class, 'publierBibliothecaire'])->name('memoires.publier');
         Route::get('/memoires/archives', [MemoireValidationController::class, 'archives'])->name('memoires.archives');
+
+        // Importation d'anciens mémoires pour la base anti-plagiat (Onacisse)
+        Route::prefix('archives-base')->name('archives-base.')->group(function () {
+            Route::get('/', [AdminMemoireController::class, 'index'])->name('index');
+            Route::post('/televerser', [AdminMemoireController::class, 'uploadChunk'])->name('upload');
+            Route::post('/', [AdminMemoireController::class, 'store'])->name('store');
+            Route::delete('/{memoire}', [AdminMemoireController::class, 'destroy'])->name('destroy');
+        });
+
+        // Gestion des membres & invitations
         Route::get('/membres', [AdminInvitationController::class, 'index'])->name('membres.index');
         Route::post('/membres/inviter', [AdminInvitationController::class, 'store'])->name('membres.store');
         Route::post('/membres/invitations/{user}/renvoyer', [AdminInvitationController::class, 'resend'])->name('membres.resend');

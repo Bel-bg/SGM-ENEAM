@@ -19,13 +19,13 @@ class AdminSeeder extends Seeder
 
         // 2. Création ou mise à jour du compte Administrateur principal
         $admin = User::updateOrCreate(
-            ['email' => 'sgm@eneam.uac.bj'], 
+            ['email' => 'sgm@eneam.uac.bj'],
             [
-                'name'              => 'SGM-ENEAM',
-                'prenom'            => 'uac',
-                'password'          => Hash::make('SGMAdmin@2026!'), 
+                'name' => 'SGM-ENEAM',
+                'prenom' => 'uac',
+                'password' => Hash::make('SGMAdmin@2026!'),
                 'email_verified_at' => now(),
-                'invitation_token'  => null,
+                'invitation_token' => null,
             ]
         );
 

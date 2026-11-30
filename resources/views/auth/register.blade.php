@@ -6,11 +6,11 @@
         <meta name="csrf-token" content="{{ csrf_token() }}" />
         <title>Inscription Administration | SGM-ENEAM</title>
 
-        <link rel="preconnect" href="https://googleapis.com" />
-        <link rel="preconnect" href="https://gstatic.com" crossorigin />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link
             rel="stylesheet"
-            href="https://googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap"
+            href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap"
         />
         <link rel="stylesheet" href="{{ url('css/style.css') }}" />
     </head>
