@@ -2,10 +2,16 @@
         <div>
             @if ($afficherIntro ?? true)
                 <p class="plagiat-intro">
-                    Déposez le nouveau mémoire à vérifier. Il sera comparé phrase par phrase à
-                    l’ensemble des mémoires disponibles dans la base de comparaison
-                    ({{ $corpusCount }} mémoire(s) enregistré(s)) afin de calculer un taux de
-                    similitudes.
+                    @if(isset($memoireCible) && $memoireCible)
+                        Vérification automatique du mémoire sélectionné avant validation. Il est comparé
+                        phrase par phrase à l’ensemble des mémoires disponibles dans la base de comparaison
+                        ({{ $corpusCount }} mémoire(s) enregistré(s)).
+                    @else
+                        Déposez le nouveau mémoire à vérifier. Il sera comparé phrase par phrase à
+                        l’ensemble des mémoires disponibles dans la base de comparaison
+                        ({{ $corpusCount }} mémoire(s) enregistré(s)) afin de calculer un taux de
+                        similitudes.
+                    @endif
                 </p>
             @endif
             <p class="plagiat-note">
@@ -19,14 +25,36 @@
         </span>
     </div>
 
-    @if ($corpusCount === 0)
-        <div class="plagiat-avertissement" role="status">
-            Aucun mémoire n’est encore enregistré dans la base de comparaison. Un administrateur
-            doit d’abord ajouter des mémoires depuis « Mémoires → Base de comparaison ».
+    @if(isset($memoireCible) && $memoireCible)
+        <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid var(--bleu, #2342ae); border-radius: var(--rayon, 6px); padding: 14px 18px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+            <div>
+                <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--bleu, #2342ae);">
+                    Mémoire en cours de vérification
+                </div>
+                <div style="font-size: 15px; font-weight: 700; color: var(--texte-titre, #242d3a); margin-top: 2px;">
+                    {{ $memoireCible->titre }}
+                </div>
+                <div style="font-size: 12.5px; color: var(--texte-discret, #64738a); margin-top: 2px;">
+                    Déposé par {{ strtoupper($memoireCible->etudiant->user->name ?? $memoireCible->etudiant->nom ?? 'Étudiant') }} {{ $memoireCible->etudiant->user->prenom ?? $memoireCible->etudiant->prenom ?? '' }}
+                </div>
+            </div>
+
+            @if(Route::has('admin.memoires.index'))
+                <a href="{{ route('admin.memoires.index') }}" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; background: #ffffff; border: 1px solid var(--separateur, #cad4e0); border-radius: var(--rayon, 6px); color: var(--texte-titre, #242d3a); text-decoration: none; font-size: 13px; font-weight: 600;">
+                    <i class="bi bi-arrow-left"></i>
+                    <span>Retour aux mémoires à valider</span>
+                </a>
+            @endif
         </div>
     @endif
 
-    <form id="plagiat-form" class="plagiat-form" novalidate>
+    @if ($corpusCount === 0)
+        <div class="plagiat-avertissement" role="status">
+            Aucun mémoire n’est encore enregistré dans la base de comparaison. Publiez d’abord au moins un mémoire validé pour activer la détection.
+        </div>
+    @endif
+
+    <form id="plagiat-form" class="plagiat-form" novalidate @if(isset($memoireCible) && $memoireCible) hidden @endif>
         @csrf
 
         <div class="plagiat-depots est-unique">
@@ -74,7 +102,7 @@
         <span class="plagiat-attente-anneau" aria-hidden="true"></span>
         <p class="plagiat-attente-titre" id="plagiat-attente-titre">Analyse en cours…</p>
         <p class="plagiat-attente-texte" id="plagiat-attente-texte">
-            Nous comparons votre mémoire à l’ensemble des mémoires de la base de comparaison.
+            Nous comparons le mémoire à l’ensemble des mémoires de la base de comparaison.
             Merci de patienter quelques instants.
         </p>
         <span class="plagiat-attente-barre" aria-hidden="true"><span></span></span>
@@ -113,7 +141,7 @@
 
                 <div class="plagiat-score-actions">
                     <button type="button" id="plagiat-reinitialiser" class="plagiat-bouton-secondaire">
-                        Nouvelle analyse
+                        {{ isset($memoireCible) && $memoireCible ? 'Relancer l’analyse' : 'Nouvelle analyse' }}
                     </button>
                     <button type="button" id="plagiat-voir-details" class="plagiat-bouton-secondaire est-principal" hidden>
                         Voir les mémoires concernés
@@ -123,63 +151,66 @@
         </div>
 
         <div id="plagiat-details" hidden>
-        <div class="admin-carte plagiat-resultats-carte">
-            <div class="plagiat-resultats-entete">
-                <div>
-                    <h2 class="plagiat-resultats-titre">Mémoires sources</h2>
-                    <p class="plagiat-resultats-sous-titre" id="plagiat-resume"></p>
+            <div class="admin-carte plagiat-resultats-carte">
+                <div class="plagiat-resultats-entete">
+                    <div>
+                        <h2 class="plagiat-resultats-titre">Mémoires sources</h2>
+                        <p class="plagiat-resultats-sous-titre" id="plagiat-resume"></p>
+                    </div>
+
+                    <div class="plagiat-filtres" role="group" aria-label="Filtrer les mémoires sources">
+                        <button type="button" class="plagiat-filtre est-actif" data-filtre="toutes">
+                            Toutes les sources
+                        </button>
+                        <button type="button" class="plagiat-filtre" data-filtre="plagies">
+                            Plagiés (&gt; 20 %)
+                        </button>
+                    </div>
                 </div>
 
-                <div class="plagiat-filtres" role="group" aria-label="Filtrer les mémoires sources">
-                    <button type="button" class="plagiat-filtre est-actif" data-filtre="toutes">
-                        Toutes les sources
-                    </button>
-                    <button type="button" class="plagiat-filtre" data-filtre="plagies">
-                        Plagiés (&gt; 20 %)
-                    </button>
+                <div class="plagiat-tableau-wrap">
+                    <table class="plagiat-tableau">
+                        <thead>
+                            <tr>
+                                <th class="plagiat-col-position">#</th>
+                                <th>Mémoire de la base</th>
+                                <th>Informations</th>
+                                <th class="plagiat-col-score">Similarité</th>
+                                <th>Fichier</th>
+                            </tr>
+                        </thead>
+                        <tbody id="plagiat-corps"></tbody>
+                    </table>
                 </div>
+
+                <p class="plagiat-vide" id="plagiat-aucune" hidden>
+                    Aucun mémoire ne correspond à ce filtre.
+                </p>
             </div>
 
-            <div class="plagiat-tableau-wrap">
-                <table class="plagiat-tableau">
-                    <thead>
-                        <tr>
-                            <th class="plagiat-col-position">#</th>
-                            <th>Mémoire de la base</th>
-                            <th>Informations</th>
-                            <th class="plagiat-col-score">Similarité</th>
-                            <th>Fichier</th>
-                        </tr>
-                    </thead>
-                    <tbody id="plagiat-corps"></tbody>
-                </table>
-            </div>
-
-            <p class="plagiat-vide" id="plagiat-aucune" hidden>
-                Aucun mémoire ne correspond à ce filtre.
-            </p>
-        </div>
-
-        <div class="admin-carte plagiat-resultats-carte" id="plagiat-passages-carte" hidden>
-            <div class="plagiat-resultats-entete">
-                <div>
-                    <h2 class="plagiat-resultats-titre">Passages détectés</h2>
-                    <p class="plagiat-resultats-sous-titre" id="plagiat-passages-resume"></p>
+            <div class="admin-carte plagiat-resultats-carte" id="plagiat-passages-carte" hidden>
+                <div class="plagiat-resultats-entete">
+                    <div>
+                        <h2 class="plagiat-resultats-titre">Passages détectés</h2>
+                        <p class="plagiat-resultats-sous-titre" id="plagiat-passages-resume"></p>
+                    </div>
                 </div>
-            </div>
 
-            <ul class="plagiat-passages" id="plagiat-passages"></ul>
-        </div>
+                <ul class="plagiat-passages" id="plagiat-passages"></ul>
+            </div>
         </div>
     </section>
+
 <script>
     document.addEventListener('DOMContentLoaded', () => {
         const config = {
             uploadUrl: @json(route('plagiat.upload')),
             analyzeUrl: @json(route('plagiat.analyze')),
+            analyzeExistingUrl: @json(isset($memoireCible) && $memoireCible && Route::has('plagiat.analyze-existing') ? route('plagiat.analyze-existing', $memoireCible) : null),
             fileUrl: @json(route('plagiat.memoire', ['memoire' => 'MEMOIRE_ID'])),
             csrfToken: @json(csrf_token()),
             corpusCount: @json($corpusCount),
+            hasTargetMemoire: @json(isset($memoireCible) && (bool) $memoireCible),
         };
 
         const form = document.getElementById('plagiat-form');
@@ -254,7 +285,11 @@
 
         const showWaiting = (visible, titre, texte) => {
             waiting.hidden = ! visible;
-            form.hidden = visible;
+            if (! config.hasTargetMemoire) {
+                form.hidden = visible;
+            } else {
+                form.hidden = true;
+            }
 
             if (titre) {
                 waitingTitle.textContent = titre;
@@ -364,6 +399,11 @@
         };
 
         const resetAll = () => {
+            if (config.hasTargetMemoire && config.analyzeExistingUrl) {
+                runAutoAnalysis();
+                return;
+            }
+
             resetSlot('submitted');
             setStatus('');
             clearError();
@@ -684,6 +724,53 @@
             results.scrollIntoView({ behavior: 'smooth', block: 'start' });
         };
 
+        const runAutoAnalysis = async () => {
+            if (busy || ! config.analyzeExistingUrl) {
+                return;
+            }
+
+            clearError();
+            results.hidden = true;
+            details.hidden = true;
+            setBusy(true);
+            showWaiting(
+                true,
+                'Analyse automatique en cours…',
+                'Nous comparons ce mémoire à l’ensemble des mémoires publiés dans la base de référence.',
+            );
+
+            const startedAt = performance.now();
+
+            try {
+                const response = await fetch(config.analyzeExistingUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': config.csrfToken,
+                    },
+                });
+
+                if (! response.ok) {
+                    throw new Error(await readErrorMessage(response));
+                }
+
+                const data = await response.json();
+                const restant = 1000 - (performance.now() - startedAt);
+
+                if (restant > 0) {
+                    await attendre(restant);
+                }
+
+                renderResults(data);
+            } catch (error) {
+                showError(error.message || 'Une erreur est survenue pendant l’analyse automatique.');
+            } finally {
+                showWaiting(false);
+                setBusy(false);
+            }
+        };
+
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
 
@@ -785,5 +872,9 @@
 
         resetButton.addEventListener('click', resetAll);
         refreshSubmitState();
+
+        if (config.hasTargetMemoire && config.analyzeExistingUrl) {
+            runAutoAnalysis();
+        }
     });
 </script>

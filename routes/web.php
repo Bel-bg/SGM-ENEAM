@@ -127,6 +127,9 @@ Route::middleware('auth')->group(function () {
     Route::prefix('plagiat')->name('plagiat.')->group(function () {
         Route::get('/', [PlagiarismController::class, 'index'])->name('index');
         Route::post('/televerser', [PlagiarismController::class, 'uploadChunk'])->name('upload');
+                Route::post('/analyser-memoire/{memoire}', [PlagiarismController::class, 'analyzeExisting'])->name('analyze-existing');
+Route::post('/analyser-memoire/{memoire}', [PlagiarismController::class, 'analyzeExisting'])->name('analyze-existing');
+
         Route::post('/analyser', [PlagiarismController::class, 'analyze'])->name('analyze');
         Route::get('/memoire/{memoire}/fichier', [PlagiarismController::class, 'fichier'])->name('memoire');
     });
@@ -147,6 +150,10 @@ Route::middleware('auth')->group(function () {
         Route::patch('/memoires/{memoire}/valider-chef', [MemoireValidationController::class, 'validerChefDep'])->name('memoires.valider-chef');
         Route::patch('/memoires/{memoire}/publier', [MemoireValidationController::class, 'publierBibliothecaire'])->name('memoires.publier');
         Route::get('/memoires/archives', [MemoireValidationController::class, 'archives'])->name('memoires.archives');
+                // Actions d'upload/suppression de la base anti-plagiat (utilisées par admin/memoires/index.blade.php)
+        Route::post('/memoires/televerser', [AdminMemoireController::class, 'uploadChunk'])->name('memoires.upload');
+        Route::post('/memoires', [AdminMemoireController::class, 'store'])->name('memoires.store');
+        Route::delete('/memoires/{memoire}', [AdminMemoireController::class, 'destroy'])->name('memoires.destroy');
 
         // Importation d'anciens mémoires pour la base anti-plagiat (Onacisse)
         Route::prefix('archives-base')->name('archives-base.')->group(function () {

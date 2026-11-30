@@ -6,6 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Memoire;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Services\Plagiarism\TextExtractor;
+use Illuminate\Support\Facades\Storage;
+
+
 
 class MemoireValidationController extends Controller
 {
@@ -60,20 +64,44 @@ return view('admin.memoires.a-valider', compact('memoires'));
     /**
      * Action du Bibliothécaire (ou Admin) : Rendre public (archiver) ou masquer du catalogue
      */
-    public function publierBibliothecaire(Request $request, Memoire $memoire)
+    /**
+     * Action du Bibliothécaire (ou Admin) : Rendre public (archiver) ou masquer du catalogue
+     */
+    public function publierBibliothecaire(Request $request, Memoire $memoire, TextExtractor $extractor)
     {
         $user = Auth::user();
         abort_unless($user->hasAnyRole(['admin', 'bibliothecaire']), 403);
 
-        $nouveauStatut = $request->input('visibilite') === 'public' ? 'archive' : 'valide_chef_dep';
-        $memoire->update(['statut' => $nouveauStatut]);
+        $rendrePublic = $request->input('visibilite') === 'public';
 
-        $message = $nouveauStatut === 'archive'
-            ? 'Le mémoire est désormais public dans le catalogue ENEAM.'
-            : 'Le mémoire a été retiré du catalogue public.';
+        if ($rendrePublic) {
+            $donneesPublication = ['statut' => 'archive'];
 
-        return back()->with('status', $message);
+            // Indexation automatique dans la base anti-plagiat si le texte n'est pas encore extrait
+            if (blank($memoire->texte) && $memoire->fichier_pdf && Storage::disk('public')->exists($memoire->fichier_pdf)) {
+                $cheminAbsolu = Storage::disk('public')->path($memoire->fichier_pdf);
+                $donneesPublication['texte'] = $extractor->extract($cheminAbsolu);
+
+                // Synchronise aussi les métadonnées textuelles attendues par PlagiarismController
+                $donneesPublication['auteur'] = trim(($memoire->etudiant->prenom ?? '') . ' ' . ($memoire->etudiant->user->name ?? $memoire->etudiant->nom ?? 'Étudiant ENEAM'));
+                $donneesPublication['filiere'] = $memoire->filiere->nom ?? null;
+                $donneesPublication['annee'] = $memoire->anneeAcademique->annee ?? $memoire->anneeAcademique->libelle ?? date('Y');
+            }
+
+            $memoire->update($donneesPublication);
+
+            return back()->with('status', 'Le mémoire est désormais public dans le catalogue et indexé dans la base anti-plagiat.');
+        }
+
+        // Si masqué du public : on le retire aussi du corpus actif (ou on repasse en valide_chef_dep)
+        $memoire->update([
+            'statut' => 'valide_chef_dep',
+            'texte'  => null,
+        ]);
+
+        return back()->with('status', 'Le mémoire a été retiré du catalogue public.');
     }
+
     public function archives()
 {
     $memoires = Memoire::with(['etudiant', 'filiere', 'anneeAcademique'])
@@ -83,5 +111,6 @@ return view('admin.memoires.a-valider', compact('memoires'));
 
     return view('admin.memoires.archives', compact('memoires'));
 }
+
 
 }

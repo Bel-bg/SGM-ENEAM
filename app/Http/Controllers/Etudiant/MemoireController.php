@@ -10,6 +10,9 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use App\Services\Plagiarism\PlagiarismAnalyzer;
+use App\Services\Plagiarism\TextExtractor;
+use Illuminate\Support\Facades\Storage;
 
 class MemoireController extends Controller
 {
@@ -59,19 +62,47 @@ class MemoireController extends Controller
         $nomFichier = time() . '_' . Str::slug(Str::limit($validated['titre'], 50)) . '.pdf';
         $cheminPdf = $file->storeAs('memoires', $nomFichier, 'public');
 
-        // Création de l'enregistrement en base de données
-        // (Adapte les noms de colonnes si ta migration utilise d'autres libellés)
+        // Analyse anti-plagiat automatique contre les mémoires publics existants
+        $tauxPlagiat = 0;
+        try {
+            $texteSoumis = $extractor->extract(Storage::disk('public')->path($cheminPdf));
+
+            $references = Memoire::query()
+                ->whereNotNull('texte')
+                ->get()
+                ->map(fn (Memoire $m): array => [
+                    'id'      => $m->id,
+                    'titre'   => (string) $m->titre,
+                    'auteur'  => $m->auteur,
+                    'annee'   => $m->annee,
+                    'filiere' => $m->filiere,
+                    'text'    => (string) $m->texte,
+                ])
+                ->all();
+
+            if (!empty($references)) {
+                $analyse = $analyzer->analyze($references, $texteSoumis);
+                // Adapte la clé selon le retour de PlagiarismAnalyzer ('overall_score', 'score', 'rate', etc.)
+                $tauxPlagiat = $analyse['overall_score'] ?? $analyse['score'] ?? $analyse['percentage'] ?? 0;
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         Memoire::create([
             'etudiant_id'         => $etudiantId,
             'titre'               => $validated['titre'],
             'filiere_id'          => $validated['filiere_id'],
             'annee_academique_id' => $validated['annee_academique_id'],
             'encadreur_id'        => $validated['encadreur_id'] ?? null,
+            'encadreur_nom'       => $request->input('encadreur_nom'),
             'mots_cles'           => $validated['mots_cles'],
             'resume'              => $validated['resume'],
             'fichier_pdf'         => $cheminPdf,
             'statut'              => 'soumis',
+            'taux_plagiat'        => $tauxPlagiat,
         ]);
+
 
         return redirect()
             ->route('etudiant.dashboard')

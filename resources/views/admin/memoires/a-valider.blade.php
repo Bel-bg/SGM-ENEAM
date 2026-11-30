@@ -16,7 +16,7 @@
         $nbPublies = $memoires->where('statut', 'archive')->count();
     @endphp
 
-    <!-- Indicateurs clés (même structure que admin/index.blade.php) -->
+    <!-- Indicateurs clés -->
     <div class="admin-stats-grille" style="margin-bottom: 24px;">
         @if($isChefDep || $isAdmin)
             <div class="admin-stat-carte">
@@ -52,11 +52,11 @@
                     @endif
                 </h2>
                 <p style="font-size: 13px; color: var(--texte-discret, #64738a); margin: 4px 0 0;">
-                    Cliquez sur le document PDF pour le vérifier avant d'appliquer votre décision.
+                    Vérifiez le document PDF et le taux de similarité avant d'appliquer votre décision.
                 </p>
             </div>
 
-            <!-- Filtre rapide par statut (JS inline) -->
+            <!-- Filtre rapide par statut -->
             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                 <button type="button" class="sgm-filter-btn active" data-filter="all" style="padding: 6px 12px; font-size: 12.5px; font-weight: 600; border-radius: var(--rayon, 6px); border: 1px solid var(--bleu, #2342ae); background: var(--bleu, #2342ae); color: #ffffff; cursor: pointer;">
                     Tous ({{ $memoires->count() }})
@@ -82,9 +82,9 @@
                 <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13.5px;">
                     <thead>
                         <tr style="border-bottom: 2px solid var(--bordure-bandeau, #e9ecf7); color: var(--texte-discret, #64738a); font-size: 12px; text-transform: uppercase;">
-                            <th style="padding: 12px 10px;">Étudiant & Filière</th>
+                            <th style="padding: 12px 10px;">Étudiant &amp; Filière</th>
                             <th style="padding: 12px 10px;">Titre du mémoire</th>
-                            <th style="padding: 12px 10px;">Document</th>
+                            <th style="padding: 12px 10px;">Document &amp; Plagiat</th>
                             <th style="padding: 12px 10px;">Statut</th>
                             <th style="padding: 12px 10px; text-align: right;">Actions</th>
                         </tr>
@@ -124,16 +124,34 @@
                                     </div>
                                 </td>
 
-                                <!-- Lien PDF -->
+                                <!-- Lien PDF + Badge Taux de Plagiat -->
                                 <td style="padding: 14px 10px; white-space: nowrap;">
-                                    <a
-                                        href="{{ asset('storage/' . $memoire->fichier_pdf) }}"
-                                        target="_blank"
-                                        style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--fond-page, #f9fafb); border: 1px solid var(--separateur, #cad4e0); border-radius: var(--rayon, 6px); color: var(--texte-titre, #242d3a); text-decoration: none; font-size: 12.5px; font-weight: 600;"
-                                    >
-                                        <i class="bi bi-file-earmark-pdf" style="color: #dc2626;"></i>
-                                        <span>Ouvrir PDF</span>
-                                    </a>
+                                    <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-start;">
+                                        <a
+                                            href="{{ asset('storage/' . $memoire->fichier_pdf) }}"
+                                            target="_blank"
+                                            style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--fond-page, #f9fafb); border: 1px solid var(--separateur, #cad4e0); border-radius: var(--rayon, 6px); color: var(--texte-titre, #242d3a); text-decoration: none; font-size: 12.5px; font-weight: 600;"
+                                        >
+                                            <i class="bi bi-file-earmark-pdf" style="color: #dc2626;"></i>
+                                            <span>Ouvrir PDF</span>
+                                        </a>
+
+                                        @if(!is_null($memoire->taux_plagiat))
+                                            @php
+                                                $taux = (float) $memoire->taux_plagiat;
+                                                $plagiatBg = $taux >= 30 ? '#fee2e2' : ($taux >= 15 ? '#fef3c7' : '#dcfce7');
+                                                $plagiatColor = $taux >= 30 ? '#991b1b' : ($taux >= 15 ? '#92400e' : '#166534');
+                                            @endphp
+                                            <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: {{ $plagiatBg }}; color: {{ $plagiatColor }};">
+                                                <i class="bi bi-shield-exclamation"></i>
+                                                <span>Similarité : {{ number_format($taux, 1) }} %</span>
+                                            </span>
+                                        @else
+                                            <span style="font-size: 11.5px; color: var(--texte-discret, #64738a);">
+                                                Non analysé
+                                            </span>
+                                        @endif
+                                    </div>
                                 </td>
 
                                 <!-- Badge Statut -->
@@ -164,6 +182,30 @@
                                 <!-- Actions selon rôle -->
                                 <td style="padding: 14px 10px; text-align: right; white-space: nowrap;">
                                     <div style="display: inline-flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap;">
+
+                                        {{-- Raccourci Vérifier le taux de plagiat (avant validation) --}}
+                                        @if(($isChefDep || $isAdmin) && $memoire->statut === 'soumis' && Route::has('plagiat.index'))
+                                            <a
+                                                href="{{ route('plagiat.index', ['memoire' => $memoire->id]) }}"
+                                                style="
+                                                    display: inline-flex;
+                                                    align-items: center;
+                                                    gap: 6px;
+                                                    background: #fefce8;
+                                                    color: #854d0e;
+                                                    border: 1px solid #fde047;
+                                                    padding: 6px 11px;
+                                                    border-radius: var(--rayon, 6px);
+                                                    font-size: 12.5px;
+                                                    font-weight: 600;
+                                                    text-decoration: none;
+                                                "
+                                                title="Lancer la détection de plagiat sur ce mémoire"
+                                            >
+                                                <i class="bi bi-shield-check"></i>
+                                                <span>Vérifier le taux de plagiat</span>
+                                            </a>
+                                        @endif
 
                                         {{-- 1. Actions Chef de département (ou Admin) --}}
                                         @if(($isChefDep || $isAdmin) && $memoire->statut === 'soumis')

@@ -19,18 +19,29 @@ class TextExtractor
             throw new RuntimeException('Le fichier PDF est introuvable ou illisible.');
         }
 
+                $text = '';
+
         try {
             $pdf = (new Parser)->parseFile($path);
             $text = $pdf->getText();
         } catch (Throwable $exception) {
-            throw new RuntimeException(
-                'Impossible de lire ce PDF. Vérifie qu’il n’est pas protégé par un mot de passe.',
-                0,
-                $exception,
-            );
+            // Fallback robuste via pdftotext (poppler-utils) sur Ubuntu
+            $escapedPath = escapeshellarg($path);
+            $output = shell_exec("pdftotext -enc UTF-8 {$escapedPath} - 2>/dev/null");
+
+            if (is_string($output) && trim($output) !== '') {
+                $text = $output;
+            } else {
+                throw new RuntimeException(
+                    'Impossible de lire ce PDF. Vérifie qu’il n’est pas protégé par un mot de passe ou scanné en image.',
+                    0,
+                    $exception,
+                );
+            }
         }
 
         $text = $this->normalize($text);
+
 
         if (mb_strlen($text) < 100) {
             throw new RuntimeException(

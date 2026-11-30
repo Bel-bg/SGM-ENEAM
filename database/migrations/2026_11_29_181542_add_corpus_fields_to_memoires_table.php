@@ -6,17 +6,30 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    public function up(): void
+        public function up(): void
     {
         Schema::table('memoires', function (Blueprint $table) {
-            $table->string('titre')->nullable()->after('id');
-            $table->string('auteur')->nullable()->after('titre');
-            $table->string('annee')->nullable()->after('auteur');
-            $table->string('filiere')->nullable()->after('annee');
-            $table->string('fichier')->nullable()->after('filiere');
-            $table->longText('texte')->nullable()->after('fichier');
+            if (!Schema::hasColumn('memoires', 'titre')) {
+                $table->string('titre')->nullable()->after('id');
+            }
+            if (!Schema::hasColumn('memoires', 'auteur')) {
+                $table->string('auteur')->nullable();
+            }
+            if (!Schema::hasColumn('memoires', 'annee')) {
+                $table->string('annee')->nullable();
+            }
+            if (!Schema::hasColumn('memoires', 'filiere')) {
+                $table->string('filiere')->nullable();
+            }
+            if (!Schema::hasColumn('memoires', 'fichier')) {
+                $table->string('fichier')->nullable();
+            }
+            if (!Schema::hasColumn('memoires', 'texte')) {
+                $table->longText('texte')->nullable();
+            }
         });
     }
+
 
     public function down(): void
     {

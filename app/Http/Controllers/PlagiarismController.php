@@ -20,20 +20,74 @@ use Throwable;
 class PlagiarismController extends Controller
 {
     public function __construct(private readonly UploadAssembler $uploads) {}
-
-    public function index(): View
+    public function index(Request $request): View
     {
         $user = Auth::user();
         $this->uploads->cleanupStale((int) $user->id);
 
         $corpusCount = Memoire::query()->whereNotNull('texte')->count();
+        $memoireCible = $request->filled('memoire') ? Memoire::find($request->integer('memoire')) : null;
 
         if ($user->hasAnyRole(['admin', 'chef_departement', 'bibliothecaire'])) {
-            return view('admin.plagiat.index', ['corpusCount' => $corpusCount]);
+            return view('admin.plagiat.index', [
+                'corpusCount' => $corpusCount,
+                'memoireCible' => $memoireCible,
+            ]);
         }
 
-        return view('etudiant.plagiat.index', ['corpusCount' => $corpusCount]);
+        return view('etudiant.plagiat.index', [
+            'corpusCount' => $corpusCount,
+            'memoireCible' => $memoireCible,
+        ]);
     }
+
+    public function analyzeExisting(
+        Memoire $memoire,
+        TextExtractor $extractor,
+        PlagiarismAnalyzer $analyzer,
+    ): JsonResponse {
+        try {
+            $chemin = $memoire->fichier_pdf && Storage::disk('public')->exists($memoire->fichier_pdf)
+                ? Storage::disk('public')->path($memoire->fichier_pdf)
+                : ($memoire->fichier && Storage::disk('local')->exists($memoire->fichier)
+                    ? Storage::disk('local')->path($memoire->fichier)
+                    : null);
+
+            if (! $chemin) {
+                return response()->json(['message' => 'Le fichier PDF de ce mémoire est introuvable.'], 404);
+            }
+
+            $submittedText = $extractor->extract($chemin);
+
+            $references = Memoire::query()
+                ->whereNotNull('texte')
+                ->where('id', '!=', $memoire->id)
+                ->orderBy('id')
+                ->get()
+                ->map(fn (Memoire $ref): array => [
+                    'id' => $ref->id,
+                    'titre' => (string) $ref->titre,
+                    'auteur' => $ref->auteur,
+                    'annee' => $ref->annee,
+                    'filiere' => $ref->filiere,
+                    'text' => (string) $ref->texte,
+                ])
+                ->all();
+
+            $result = $analyzer->analyze($references, $submittedText);
+
+            $score = $result['overall_score'] ?? $result['score'] ?? $result['percentage'] ?? null;
+            if ($score !== null) {
+                $memoire->update(['taux_plagiat' => $score]);
+            }
+
+            return response()->json($result);
+        } catch (Throwable $exception) {
+            report($exception);
+            return response()->json(['message' => $exception->getMessage()], 422);
+        }
+    }
+
 
     /**
      * Receive one fragment of the submitted PDF. Chunked uploads keep large

@@ -114,7 +114,7 @@
         </div>
 
         <div class="etudiant-carte-liens">
-            <a href="#" class="etudiant-lien-item">
+            <a href="{{ route('plagiat.index') }}" class="etudiant-lien-item">
                 <div>
                     <strong>Taux de Plagiat</strong>
                     <span>Importer votre mémoire pour tester avant soumission</span>
@@ -127,6 +127,7 @@
             </a>
         </div>
     </section>
+
 
     <!-- Carte 4 : Mon profil --> 
     <section class="etudiant-carte">

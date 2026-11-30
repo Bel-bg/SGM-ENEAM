@@ -27,7 +27,8 @@
         </a>
 
         <!-- Mémoires (Menu déroulant) -->
-        <div class="admin-nav-accordeon {{ request()->routeIs('admin.memoires.*') ? 'est-ouvert' : '' }}">
+        <!-- Mémoires (Menu déroulant) -->
+        <div class="admin-nav-accordeon {{ request()->routeIs('admin.memoires.*', 'admin.archives-base.*', 'plagiat.*') ? 'est-ouvert' : '' }}">
             <button type="button" class="admin-nav-lien" onclick="toggleAdminMenu(this)">
                 <span class="admin-nav-lien-gauche">
                     <i class="bi bi-tag-fill nav-icone"></i>
@@ -43,15 +44,25 @@
                     </a>
                 </li>
                 <li>
-    <a href="{{ route('admin.memoires.archives') }}"
-       class="admin-sous-lien {{ request()->routeIs('admin.memoires.archives') ? 'est-actif' : '' }}">
-        Archives publiées
-    </a>
-</li>
-
-                <li><a href="{{ route('catalogue-index') }}" target="_blank" class="admin-sous-lien">Catalogue public</a></li>
+                    <a href="{{ route('admin.memoires.archives') }}"
+                       class="admin-sous-lien {{ request()->routeIs('admin.memoires.archives') ? 'est-actif' : '' }}">
+                        Archives publiées
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('plagiat.index') }}"
+                       class="admin-sous-lien {{ request()->routeIs('plagiat.*') ? 'est-actif' : '' }}">
+                        Détecteur de plagiat
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('catalogue-index') }}" target="_blank" class="admin-sous-lien">
+                        Catalogue public
+                    </a>
+                </li>
             </ul>
         </div>
+
 
         <!-- Soutenances / Filières -->
         <div class="admin-nav-accordeon">
