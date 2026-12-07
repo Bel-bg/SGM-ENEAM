@@ -1,0 +1,63 @@
+/* ───────────── Site public ENEAM : animations et composants ───────────── */
+[x-cloak] { display: none !important; }
+
+/* Apparition au défilement (le JS ajoute .is-visible) */
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0ms); }
+.reveal-left { transform: translateX(-36px); }
+.reveal-right { transform: translateX(36px); }
+.reveal-zoom { transform: scale(.94); }
+.reveal.is-visible { opacity: 1; transform: none; }
+
+@keyframes float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-14px) rotate(var(--r, 0deg)); } }
+.anim-float { animation: float 7s ease-in-out infinite; }
+.anim-float-slow { animation: float 10s ease-in-out infinite; animation-delay: -3s; }
+
+@keyframes shine { 0% { transform: translateX(-130%) skewX(-20deg); } 55%, 100% { transform: translateX(230%) skewX(-20deg); } }
+.shine { position: relative; overflow: hidden; }
+.shine::after { content: ''; position: absolute; inset: 0; width: 45%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.4), transparent); animation: shine 6s ease-in-out infinite; }
+
+@keyframes marquee { to { transform: translateX(-50%); } }
+.marquee-track { display: flex; width: max-content; animation: marquee 45s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+
+@keyframes wm-gauche { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes wm-droite { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+.wm-ligne { display: flex; width: max-content; white-space: nowrap; font-weight: 800; letter-spacing: .12em; animation: wm-gauche 30s linear infinite; }
+.wm-ligne:nth-child(even) { animation-name: wm-droite; }
+
+@keyframes pop-in { 0% { opacity: 0; transform: translateY(12px) scale(.9); } 100% { opacity: 1; transform: none; } }
+.pop-in { opacity: 0; animation: pop-in .7s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: var(--d, 0ms); }
+
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(255,209,26,.55); } 100% { box-shadow: 0 0 0 14px rgba(255,209,26,0); } }
+.pulse-ring { animation: pulse-ring 2s ease-out infinite; }
+
+@keyframes drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(30px, -20px); } }
+.anim-drift { animation: drift 14s ease-in-out infinite; }
+
+/* Grille de points décorative */
+.grille-points { background-image: radial-gradient(rgba(255,255,255,.18) 1.2px, transparent 1.2px); background-size: 26px 26px; }
+.placeholder-img { background-image: radial-gradient(rgba(255,255,255,.12) 1.2px, transparent 1.2px), linear-gradient(135deg, #172E7F, #1F3FAE); background-size: 22px 22px, 100% 100%; }
+
+/* Soulignement animé du menu */
+.lien-nav { position: relative; }
+.lien-nav::after { content: ''; position: absolute; left: 0; bottom: -6px; height: 3px; width: 100%; background: #FFD11A; border-radius: 2px; transform: scaleX(0); transform-origin: left; transition: transform .3s ease; }
+.lien-nav:hover::after, .lien-nav[aria-current='page']::after { transform: scaleX(1); }
+
+/* Cartes « liens rapides » : balayage lumineux au survol */
+.carte-lien { position: relative; overflow: hidden; transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s; }
+.carte-lien::before { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.18) 50%, transparent 70%); transform: translateX(-100%); transition: transform .7s; }
+.carte-lien:hover { transform: translateY(-6px); box-shadow: 0 18px 40px -12px rgba(31,63,174,.55); }
+.carte-lien:hover::before { transform: translateX(100%); }
+.carte-lien:hover .fleche { transform: translateX(6px); }
+.fleche { transition: transform .3s; }
+
+/* Inclinaison 3D au survol (le JS renseigne --rx / --ry) */
+.tilt { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s ease-out, box-shadow .3s; will-change: transform; }
+
+/* Ligne de la frise qui se dessine */
+.frise-ligne { transform-origin: top; transform: scaleY(0); transition: transform 1.6s cubic-bezier(.3,.7,.2,1); }
+.frise.is-visible .frise-ligne { transform: scaleY(1); }
+@media (min-width: 1024px) {
+    .frise-ligne { transform-origin: left; transform: scaleX(0); }
+    .frise.is-visible .frise-ligne { transform: scaleX(1); }
+}

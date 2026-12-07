@@ -54,4 +54,9 @@ class Memoire extends Model
     {
         return filled($this->texte);
     }
+
+    public function scopePublies($query)
+    {
+        return $query->where('statut','publie');
+    }
 }

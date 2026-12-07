@@ -176,4 +176,17 @@ Route::post('/analyser-memoire/{memoire}', [PlagiarismController::class, 'analyz
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
+// Alias de compatibilité pour la nouvelle page d'accueil
+Route::get('/archives', fn () => redirect()->route('catalogue-index'))->name('archives.index');
+Route::get('/depot-memoire', fn () => redirect()->route('etudiant.upload'))->name('etudiant.memoire.create');
+Route::get('/connexion-etudiant', fn () => redirect()->route('etudiant.login'))->name('etudiant.connexion');
+Route::get('/connexion-etudiant', fn () => redirect()->route('etudiant.login'))->name('etudiant.connexion');
+Route::get('/archives/{memoire}', fn ($memoire) => redirect()->route('catalogue-details', $memoire))->name('archives.show');
+
+Route::get('/accueil', function () {
+    return view('accueil.index');
+});
+
 require __DIR__.'/auth.php';
+require __DIR__.'/accueil.php';
+require __DIR__.'/bibliothecaire.php';

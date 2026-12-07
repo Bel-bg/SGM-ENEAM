@@ -1,0 +1,10 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/forms";
+
+@theme {
+    --color-eneam: #1F3FAE;
+    --color-eneam-deep: #172E7F;
+    --color-eneam-night: #0F1E54;
+    --color-eneam-yellow: #FFD11A;
+    --color-eneam-soft: #EEF2FF;
+}
