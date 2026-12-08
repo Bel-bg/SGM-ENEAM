@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="{{ asset('css/style.css') }}" />
     <link rel="stylesheet" href="{{ asset('css/etudiant.css') }}" />
 
+    @vite(['resources/css/app.css', 'resources/css/accueil.css', 'resources/js/app.js'])
 
     <link
         href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/css/bootstrap.min.css"

@@ -6,6 +6,7 @@
 
         <main>
             @include('includes.hero')
+            @include('includes.liens-rapides')
             @include('includes.apropos')
             @include('includes.topmemoire')
             @include('includes.plagiat')
