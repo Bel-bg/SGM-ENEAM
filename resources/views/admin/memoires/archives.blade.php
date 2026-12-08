@@ -155,7 +155,7 @@
                             <span style="background: var(--fond-page, #f9fafb); border: 1px solid var(--separateur, #cad4e0); color: var(--texte, #3a4352); font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 4px;">
                                 Promotion {{ $anneeLib }}
                             </span>
-                            <span style="background: #dcfce7; color: #166534; font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 4px; margin-left: auto;">
+                            <span style="background: #166534; color: #fff; font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 4px; margin-left: auto;">
                                 Public au catalogue
                             </span>
                         </div>
@@ -231,9 +231,9 @@
                                     type="submit"
                                     onclick="return confirm('Retirer ce mémoire du catalogue public ?')"
                                     style="
-                                        background: #fef2f2;
-                                        color: #dc2626;
-                                        border: 1px solid #fecaca;
+                                        background: #dc2626;
+                                        color: #fff;
+                                        border: 1px solid #dc2626;
                                         font-size: 12.5px;
                                         font-weight: 600;
                                         padding: 6px 12px;
@@ -244,7 +244,6 @@
                                         gap: 6px;
                                     "
                                 >
-                                    <i class="bi bi-eye-slash"></i>
                                     <span>Retirer du public</span>
                                 </button>
                             </form>
