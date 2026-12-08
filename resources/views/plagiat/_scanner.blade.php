@@ -19,10 +19,6 @@
                 le mémoire est considéré comme plagié et les mémoires sources sont affichés.
             </p>
         </div>
-        <span class="plagiat-seuil">
-            <span class="plagiat-seuil-point" aria-hidden="true"></span>
-            Seuil : 20 %
-        </span>
     </div>
 
     @if(isset($memoireCible) && $memoireCible)
@@ -200,7 +196,7 @@
             </div>
         </div>
     </section>
-
+<!-- Détection de plagiat Seuil Passage -->
 <script>
     document.addEventListener('DOMContentLoaded', () => {
         const config = {

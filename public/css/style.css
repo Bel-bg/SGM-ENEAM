@@ -1,5 +1,5 @@
 /* SGM-ENEAM */
- @import 'bootstrap-icons/font/bootstrap-icons.css'; 
+@import "bootstrap-icons/font/bootstrap-icons.css";
 :root {
     /* Fonds */
     --fond-page: #f9fafb;
@@ -1699,12 +1699,6 @@ img {
     }
 }
 
-
-
-
-
-
-
 /* =========================================================
    Dashboard Administration (Sidebar claire & moderne)
    ========================================================= */
@@ -1774,7 +1768,9 @@ img {
     text-align: left;
     cursor: pointer;
     font-family: inherit;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease;
 }
 
 .admin-nav-lien-gauche {
@@ -1792,7 +1788,9 @@ img {
 .admin-nav-lien i.nav-chevron {
     font-size: 12px;
     color: #9ca3af;
-    transition: transform 0.2s ease, color 0.2s ease;
+    transition:
+        transform 0.2s ease,
+        color 0.2s ease;
 }
 
 .admin-nav-lien:hover {
@@ -1997,7 +1995,6 @@ img {
     }
 }
 
-
 /* ==========================================================
    SECTION : À PROPOS
    Les variables ont une valeur de secours : si ton style.css
@@ -2062,7 +2059,10 @@ img {
     font-size: 0.9rem;
     font-weight: 600;
     text-decoration: none;
-    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease,
+        border-color 0.2s ease;
 }
 
 .apropos-lien {
@@ -2076,7 +2076,7 @@ img {
     border-color: var(--bleu-survol, #1c378f);
 }
 
-/* Liste numérotée, sans cartes : juste des filets */
+/* Liste numérotée, sans cartes : juste des filets plagiat-seuil-point*/
 .apropos-liste {
     list-style: none;
     margin: 0;
@@ -2271,9 +2271,6 @@ img {
     }
 }
 
-
-
-
 /* etu */
 /* ============================================================
    Détection de plagiat
@@ -2326,6 +2323,7 @@ img {
     background: #f59e0b;
 }
 
+/* plagiat-passages */
 .plagiat-form {
     margin-bottom: 24px;
 }
@@ -2357,7 +2355,10 @@ img {
     border-radius: 12px;
     cursor: pointer;
     font-family: inherit;
-    transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+    transition:
+        border-color 0.18s ease,
+        background-color 0.18s ease,
+        box-shadow 0.18s ease;
 }
 
 .plagiat-depot:hover,
@@ -3125,8 +3126,8 @@ img {
 }
 
 .plagiat-passage {
-    border-left: 3px solid #dc2626;
-    background: #fef2f2;
+    background: #dc2626;
+    color: #fff;
     border-radius: var(--rayon);
     padding: 12px 14px;
 }
@@ -3135,7 +3136,7 @@ img {
     margin: 0 0 6px;
     font-size: 14px;
     line-height: 1.55;
-    color: var(--texte-titre);
+    color: #fff
 }
 
 .plagiat-passage-meta {

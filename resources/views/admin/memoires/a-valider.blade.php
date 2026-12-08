@@ -142,10 +142,6 @@
                                                 $plagiatBg = $taux >= 30 ? '#fee2e2' : ($taux >= 15 ? '#fef3c7' : '#dcfce7');
                                                 $plagiatColor = $taux >= 30 ? '#991b1b' : ($taux >= 15 ? '#92400e' : '#166534');
                                             @endphp
-                                            <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: {{ $plagiatBg }}; color: {{ $plagiatColor }};">
-                                                <i class="bi bi-shield-exclamation"></i>
-                                                <span>Similarité : {{ number_format($taux, 1) }} %</span>
-                                            </span>
                                         @else
                                             <span style="font-size: 11.5px; color: var(--texte-discret, #64738a);">
                                                 Non analysé
@@ -157,23 +153,23 @@
                                 <!-- Badge Statut -->
                                 <td style="padding: 14px 10px; white-space: nowrap;">
                                     @if($memoire->statut === 'soumis')
-                                        <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #fef3c7; color: #92400e;">
-                                            En attente Chef Dép.
+                                        <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #92400e; color: #fff;">
+                                            En attente 
                                         </span>
                                     @elseif($memoire->statut === 'valide_chef_dep')
-                                        <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #dbeafe; color: #1e40af;">
-                                            Validé (Attente Biblio)
+                                        <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #1e40af; color: #fff;">
+                                            Validé 
                                         </span>
                                     @elseif($memoire->statut === 'archive')
-                                        <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #dcfce7; color: #166534;">
-                                            Public (Catalogue)
+                                        <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #166534; color: #fff;">
+                                            Public
                                         </span>
                                     @elseif($memoire->statut === 'rejete')
-                                        <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #fee2e2; color: #991b1b;">
+                                        <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #991b1b; color: #fff;">
                                             Rejeté
                                         </span>
                                     @else
-                                        <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #f1f5f9; color: #475569;">
+                                        <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #475569; color: #fff;">
                                             {{ ucfirst($memoire->statut) }}
                                         </span>
                                     @endif
@@ -191,9 +187,9 @@
                                                     display: inline-flex;
                                                     align-items: center;
                                                     gap: 6px;
-                                                    background: #fefce8;
-                                                    color: #854d0e;
-                                                    border: 1px solid #fde047;
+                                                    background: #854d0e;
+                                                    color: #fff;
+                                                    border: 1px solid #854d0e;
                                                     padding: 6px 11px;
                                                     border-radius: var(--rayon, 6px);
                                                     font-size: 12.5px;
@@ -202,7 +198,6 @@
                                                 "
                                                 title="Lancer la détection de plagiat sur ce mémoire"
                                             >
-                                                <i class="bi bi-shield-check"></i>
                                                 <span>Vérifier le taux de plagiat</span>
                                             </a>
                                         @endif
@@ -221,7 +216,7 @@
                                             <button
                                                 type="button"
                                                 onclick="ouvrirModalRejet({{ $memoire->id }}, '{{ addslashes($memoire->titre) }}')"
-                                                style="background: #ffffff; color: #dc2626; border: 1px solid #fecaca; padding: 6px 11px; border-radius: var(--rayon, 6px); font-size: 12.5px; font-weight: 600; cursor: pointer;"
+                                                style="background: #dc2626; color: #fff; border: 1px solid #dc2626; padding: 6px 11px; border-radius: var(--rayon, 6px); font-size: 12.5px; font-weight: 600; cursor: pointer;"
                                             >
                                                 Rejeter
                                             </button>
@@ -338,3 +333,4 @@
         }
     </script>
 @endsection
+<!-- Similarite -->
