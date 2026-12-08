@@ -13,11 +13,22 @@
                 <div class="filtres-groupe" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px;">
                     <select name="annee" class="filtre-select" onchange="this.form.submit()" style="width: 100%; cursor: pointer;">
                         <option value="">Toutes les années</option>
-                        @if(isset($annees))
-                            @foreach($annees as $annee)
-                                <option value="{{ $annee->id }}" {{ request('annee') == $annee->id ? 'selected' : '' }}>
-                                    {{ $annee->libelle ?? $annee->annee ?? $annee->nom ?? 'Année #' . $annee->id }}
+                        @if(isset($anneesMemoires) && $anneesMemoires->isNotEmpty())
+                            @foreach($anneesMemoires as $anneeLibelle)
+                                <option value="{{ $anneeLibelle }}" {{ request('annee') == $anneeLibelle ? 'selected' : '' }}>
+                                    {{ $anneeLibelle }}
                                 </option>
+                            @endforeach
+                        @elseif(isset($annees))
+                            @foreach($annees as $annee)
+                                @php
+                                    $libelle = $annee->libelle ?? $annee->annee ?? $annee->nom ?? null;
+                                @endphp
+                                @if($libelle)
+                                    <option value="{{ $annee->id }}" {{ request('annee') == $annee->id ? 'selected' : '' }}>
+                                        {{ $libelle }}
+                                    </option>
+                                @endif
                             @endforeach
                         @endif
                     </select>
@@ -79,10 +90,13 @@
             <div class="documents-liste" id="liste-documents-catalogue">
                 @forelse ($memoires as $memoire)
                     @php
-                        $pdfUrl = $memoire->fichier_pdf ? asset('storage/' . $memoire->fichier_pdf) : asset('prototype/docs/main.pdf');
-                        $auteurNom = trim(($memoire->etudiant->prenom ?? $memoire->etudiant->user->prenom ?? '') . ' ' . ($memoire->etudiant->nom ?? $memoire->etudiant->name ?? $memoire->etudiant->user->name ?? 'Étudiant ENEAM'));
-                        $filiereNom = $memoire->filiere->nom ?? 'Filière ENEAM';
-                        $anneeNom = $memoire->anneeAcademique->libelle ?? $memoire->anneeAcademique->annee ?? $memoire->anneeAcademique->nom ?? '';
+                        $pdfUrl = ($memoire->fichier_pdf || $memoire->fichier)
+                            ? route('catalogue.fichier', $memoire->id)
+                            : asset('prototype/docs/main.pdf');
+                        $auteurNom = $memoire->nomAuteur();
+                        $filiereNom = $memoire->nomFiliere();
+                        $anneeNom = $memoire->libelleAnnee() ?? '';
+                        $encadreurNom = $memoire->nomEncadreur();
                     @endphp
 
                     <article class="doc-carte">
@@ -116,8 +130,8 @@
 
                             <p class="doc-auteur">
                                 Soutenu par <strong>{{ $auteurNom }}</strong>
-                                @if($memoire->encadreur || $memoire->encadreur_nom)
-                                    • Encadreur : {{ $memoire->encadreur ? trim(($memoire->encadreur->prenom ?? '') . ' ' . $memoire->encadreur->name) : $memoire->encadreur_nom }}
+                                @if($encadreurNom)
+                                    • Encadreur : {{ $encadreurNom }}
                                 @endif
                             </p>
                         </div>

@@ -1,0 +1,16 @@
+kind: wasmer.io/App.v0
+name: sgm-eneam
+owner: beldev
+package: .
+
+env:
+  APP_NAME: "SGM-ENEAM"
+  APP_ENV: "production"
+  APP_DEBUG: "true"
+  APP_KEY: "base64:ve0cvTKLHXF3NqRR+e9HJ6X7wvC0hZYbUtB+Z9iCq40="
+  APP_URL: "https://wasmer.app"
+  DB_CONNECTION: "mysql"
+  SESSION_DRIVER: "cookie"
+  CACHE_STORE: "array"
+  LOG_CHANNEL: "stderr"
+app_id: da_K6AIot5UkADM

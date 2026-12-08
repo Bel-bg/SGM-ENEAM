@@ -4,10 +4,33 @@
 @section('page-title', 'Archives publiées')
 @section('page-subtitle', 'Consultez et gérez les mémoires rendus publics dans le catalogue numérique de l’ENEAM.')
 
+@section('page-actions')
+    @if(Auth::user()->hasAnyRole(['bibliothecaire', 'admin']))
+        <a
+            href="{{ route('admin.archives.create') }}"
+            style="
+                background: var(--bleu-bouton, #2a52c0);
+                color: #ffffff;
+                padding: 9px 15px;
+                border-radius: var(--rayon, 6px);
+                font-size: 13px;
+                font-weight: 600;
+                text-decoration: none;
+                display: inline-flex;
+                align-items: center;
+                gap: 7px;
+            "
+        >
+            <i class="bi bi-cloud-arrow-up"></i>
+            <span>+ Importer un ancien mémoire</span>
+        </a>
+    @endif
+@endsection
+
 @section('content')
     @php
         $totalPublies = $memoires->count();
-        $filieresUniques = $memoires->pluck('filiere.nom')->filter()->unique()->count();
+        $filieresUniques = $memoires->map(fn ($m) => $m->nomFiliere())->filter()->unique()->count();
         $enAttentePub = \App\Models\Memoire::where('statut', 'valide_chef_dep')->count();
     @endphp
 
@@ -53,7 +76,7 @@
                     style="width: 100%; padding: 10px 12px; border: 1px solid var(--separateur, #cad4e0); border-radius: var(--rayon, 6px); font-size: 14px; background: #ffffff; color: var(--texte-titre, #242d3a); outline: none;"
                 >
                     <option value="">Toutes les filières</option>
-                    @foreach($memoires->pluck('filiere.nom')->filter()->unique() as $nomFiliere)
+                    @foreach($memoires->map(fn($m) => $m->nomFiliere())->filter()->unique() as $nomFiliere)
                         <option value="{{ strtolower($nomFiliere) }}">{{ $nomFiliere }}</option>
                     @endforeach
                 </select>
@@ -68,7 +91,7 @@
                     style="width: 100%; padding: 10px 12px; border: 1px solid var(--separateur, #cad4e0); border-radius: var(--rayon, 6px); font-size: 14px; background: #ffffff; color: var(--texte-titre, #242d3a); outline: none;"
                 >
                     <option value="">Toutes les années</option>
-                    @foreach($memoires->map(fn($m) => $m->anneeAcademique->libelle ?? $m->anneeAcademique->annee ?? null)->filter()->unique() as $libAnnee)
+                    @foreach($memoires->map(fn($m) => $m->libelleAnnee())->filter()->unique() as $libAnnee)
                         <option value="{{ strtolower($libAnnee) }}">{{ $libAnnee }}</option>
                     @endforeach
                 </select>
@@ -80,12 +103,14 @@
     <div id="sgm-archives-liste" style="display: flex; flex-direction: column; gap: 16px;">
         @forelse($memoires as $memoire)
             @php
-                $auteurNom = trim(($memoire->etudiant->prenom ?? $memoire->etudiant->user->prenom ?? '') . ' ' . ($memoire->etudiant->nom ?? $memoire->etudiant->name ?? $memoire->etudiant->user->name ?? 'Étudiant'));
-                $filiereNom = $memoire->filiere->nom ?? 'Non spécifiée';
-                $anneeLib = $memoire->anneeAcademique->libelle ?? $memoire->anneeAcademique->annee ?? 'N/A';
-                $encadreurNom = $memoire->encadreur ? trim(($memoire->encadreur->prenom ?? '') . ' ' . $memoire->encadreur->name) : ($memoire->encadreur_nom ?? 'Non renseigné');
+                $auteurNom = $memoire->nomAuteur();
+                $filiereNom = $memoire->nomFiliere();
+                $anneeLib = $memoire->libelleAnnee() ?? 'N/A';
+                $encadreurNom = $memoire->nomEncadreur() ?? 'Non renseigné';
                 $searchData = strtolower($memoire->titre . ' ' . $auteurNom . ' ' . $filiereNom . ' ' . ($memoire->mots_cles ?? '') . ' ' . $encadreurNom);
-                $pdfUrl = asset('storage/' . $memoire->fichier_pdf);
+                $pdfUrl = ($memoire->fichier_pdf || $memoire->fichier)
+                    ? route('admin.memoires.fichier', $memoire->id)
+                    : asset('prototype/docs/main.pdf');
             @endphp
 
             <article
@@ -155,6 +180,11 @@
                             <span style="background: var(--fond-page, #f9fafb); border: 1px solid var(--separateur, #cad4e0); color: var(--texte, #3a4352); font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 4px;">
                                 Promotion {{ $anneeLib }}
                             </span>
+                            @if($memoire->estArchiveImportee())
+                                <span style="background: #fef3c7; color: #92400e; font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 4px;">
+                                    Archive importée
+                                </span>
+                            @endif
                             <span style="background: #166534; color: #fff; font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 4px; margin-left: auto;">
                                 Public au catalogue
                             </span>
@@ -222,31 +252,81 @@
                             <span>Ouvrir le PDF brut</span>
                         </a>
 
+                        @if(Auth::user()->hasAnyRole(['admin', 'bibliothecaire']) && $memoire->estArchiveImportee() && Route::has('admin.archives.edit'))
+                            <a
+                                href="{{ route('admin.archives.edit', $memoire->id) }}"
+                                style="
+                                    background: #ffffff;
+                                    color: var(--texte-titre, #242d3a);
+                                    border: 1px solid var(--separateur, #cad4e0);
+                                    text-decoration: none;
+                                    font-size: 12.5px;
+                                    font-weight: 600;
+                                    padding: 6px 12px;
+                                    border-radius: var(--rayon, 6px);
+                                    display: inline-flex;
+                                    align-items: center;
+                                    gap: 6px;
+                                "
+                            >
+                                <i class="bi bi-pencil"></i>
+                                <span>Modifier</span>
+                            </a>
+                        @endif
+
                         @if(Auth::user()->hasAnyRole(['admin', 'bibliothecaire']) && Route::has('admin.memoires.publier'))
-                            <form method="POST" action="{{ route('admin.memoires.publier', $memoire->id) }}" style="margin-left: auto;">
-                                @csrf
-                                @method('PATCH')
-                                <input type="hidden" name="visibilite" value="masque">
-                                <button
-                                    type="submit"
-                                    onclick="return confirm('Retirer ce mémoire du catalogue public ?')"
-                                    style="
-                                        background: #dc2626;
-                                        color: #fff;
-                                        border: 1px solid #dc2626;
-                                        font-size: 12.5px;
-                                        font-weight: 600;
-                                        padding: 6px 12px;
-                                        border-radius: var(--rayon, 6px);
-                                        cursor: pointer;
-                                        display: inline-flex;
-                                        align-items: center;
-                                        gap: 6px;
-                                    "
-                                >
-                                    <span>Retirer du public</span>
-                                </button>
-                            </form>
+                            <div style="margin-left: auto; display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                                <form method="POST" action="{{ route('admin.memoires.publier', $memoire->id) }}" style="margin: 0;">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="visibilite" value="masque">
+                                    <button
+                                        type="submit"
+                                        onclick="return confirm('Retirer ce mémoire du catalogue public ?')"
+                                        style="
+                                            background: #ffffff;
+                                            color: #b91c1c;
+                                            border: 1px solid #fecaca;
+                                            font-size: 12.5px;
+                                            font-weight: 600;
+                                            padding: 6px 12px;
+                                            border-radius: var(--rayon, 6px);
+                                            cursor: pointer;
+                                            display: inline-flex;
+                                            align-items: center;
+                                            gap: 6px;
+                                        "
+                                    >
+                                        <span>Retirer du public</span>
+                                    </button>
+                                </form>
+
+                                @if($memoire->estArchiveImportee() && Route::has('admin.archives.destroy'))
+                                    <form method="POST" action="{{ route('admin.archives.destroy', $memoire->id) }}" style="margin: 0;">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button
+                                            type="submit"
+                                            onclick="return confirm('Supprimer définitivement cet ancien mémoire et son fichier PDF ?')"
+                                            style="
+                                                background: #dc2626;
+                                                color: #fff;
+                                                border: 1px solid #dc2626;
+                                                font-size: 12.5px;
+                                                font-weight: 600;
+                                                padding: 6px 12px;
+                                                border-radius: var(--rayon, 6px);
+                                                cursor: pointer;
+                                                display: inline-flex;
+                                                align-items: center;
+                                                gap: 6px;
+                                            "
+                                        >
+                                            <span>Supprimer</span>
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
                         @endif
                     </div>
                 </div>

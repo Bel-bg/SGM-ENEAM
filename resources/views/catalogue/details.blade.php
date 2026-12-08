@@ -33,10 +33,13 @@
             </main>
         @else
             @php
-                $pdfUrl = $memoire->fichier_pdf ? asset('storage/' . $memoire->fichier_pdf) : asset('prototype/docs/main.pdf');
-                $auteurNom = trim(($memoire->etudiant->prenom ?? $memoire->etudiant->user->prenom ?? '') . ' ' . ($memoire->etudiant->nom ?? $memoire->etudiant->name ?? $memoire->etudiant->user->name ?? 'Étudiant ENEAM'));
-                $filiereNom = $memoire->filiere->nom ?? 'Filière ENEAM';
-                $anneeNom = $memoire->anneeAcademique->libelle ?? $memoire->anneeAcademique->annee ?? $memoire->anneeAcademique->nom ?? '';
+                $pdfUrl = ($memoire->fichier_pdf || $memoire->fichier)
+                    ? route('catalogue.fichier', $memoire->id)
+                    : asset('prototype/docs/main.pdf');
+                $auteurNom = $memoire->nomAuteur();
+                $filiereNom = $memoire->nomFiliere();
+                $anneeNom = $memoire->libelleAnnee() ?? '';
+                $encadreurNom = $memoire->nomEncadreur();
             @endphp
 
             <main class="dt-layout">
@@ -61,8 +64,8 @@
 
                             <p class="dt-transfert">
                                 Soutenu par <strong>{{ $auteurNom }}</strong>
-                                @if($memoire->encadreur || $memoire->encadreur_nom)
-                                    • Sous la direction de <strong>{{ $memoire->encadreur ? trim(($memoire->encadreur->prenom ?? '') . ' ' . $memoire->encadreur->name) : $memoire->encadreur_nom }}</strong>
+                                @if($encadreurNom)
+                                    • Sous la direction de <strong>{{ $encadreurNom }}</strong>
                                 @endif
                             </p>
                         </div>
@@ -170,7 +173,9 @@
 
                     @forelse($suggestions ?? [] as $sug)
                         @php
-                            $sugPdf = $sug->fichier_pdf ? asset('storage/' . $sug->fichier_pdf) : asset('prototype/docs/main.pdf');
+                            $sugPdf = ($sug->fichier_pdf || $sug->fichier)
+                                ? route('catalogue.fichier', $sug->id)
+                                : asset('prototype/docs/main.pdf');
                         @endphp
                         <a href="{{ route('catalogue-details', $sug->id) }}" class="dt-suggestion">
                             <div class="dt-vignette">
@@ -178,7 +183,7 @@
                                 <canvas data-pdf="{{ $sugPdf }}"></canvas>
                             </div>
                             <div class="dt-sug-infos">
-                                <span>{{ $sug->filiere->nom ?? 'ENEAM' }}</span>
+                                <span>{{ $sug->nomFiliere() }}</span>
                                 <p class="dt-sug-titre">{{ $sug->titre }}</p>
                                 <span class="dt-sug-pages">Consulter</span>
                             </div>

@@ -28,7 +28,7 @@
 
         <!-- Mémoires (Menu déroulant) -->
         <!-- Mémoires (Menu déroulant) -->
-        <div class="admin-nav-accordeon {{ request()->routeIs('admin.memoires.*', 'admin.archives-base.*', 'plagiat.*') ? 'est-ouvert' : '' }}">
+        <div class="admin-nav-accordeon {{ request()->routeIs('admin.memoires.*', 'admin.archives-base.*', 'admin.archives.*', 'plagiat.*') ? 'est-ouvert' : '' }}">
             <button type="button" class="admin-nav-lien" onclick="toggleAdminMenu(this)">
                 <span class="admin-nav-lien-gauche">
                     <i class="bi bi-tag-fill nav-icone"></i>
@@ -49,6 +49,14 @@
                         Archives publiées
                     </a>
                 </li>
+                @if(Auth::user()->hasAnyRole(['bibliothecaire', 'admin']))
+                    <li>
+                        <a href="{{ route('admin.archives.create') }}"
+                           class="admin-sous-lien {{ request()->routeIs('admin.archives.*') ? 'est-actif' : '' }}">
+                            Importer un ancien mémoire
+                        </a>
+                    </li>
+                @endif
                 <li>
                     <a href="{{ route('plagiat.index') }}"
                        class="admin-sous-lien {{ request()->routeIs('plagiat.*') ? 'est-actif' : '' }}">

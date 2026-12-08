@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminInvitationController;
+use App\Http\Controllers\Admin\ArchiveImportController;
 use App\Http\Controllers\Admin\MemoireController as AdminMemoireController;
 use App\Http\Controllers\Admin\MemoireValidationController;
 use App\Http\Controllers\Auth\EtudiantAuthController;
@@ -19,7 +20,7 @@ Route::get('/', function () {
 })->name('landing-index');
 
 Route::get('/catalogue', function (Request $request) {
-    $query = \App\Models\Memoire::with(['etudiant', 'filiere', 'anneeAcademique'])
+    $query = \App\Models\Memoire::with(['etudiant.user', 'filiere', 'anneeAcademique'])
         ->where('statut', 'archive');
 
     if ($request->filled('filiere')) {
@@ -27,15 +28,48 @@ Route::get('/catalogue', function (Request $request) {
     }
 
     if ($request->filled('annee')) {
-        $query->where('annee_academique_id', $request->annee);
+        $anneeFiltre = trim((string) $request->annee);
+        $query->where(function ($q) use ($anneeFiltre) {
+            $q->where('annee', $anneeFiltre)
+                ->orWhere('annee_academique_id', $anneeFiltre);
+        });
+    }
+
+    if ($request->filled('q')) {
+        $recherche = trim((string) $request->q);
+        $query->where(function ($q) use ($recherche) {
+            $q->where('titre', 'like', "%{$recherche}%")
+                ->orWhere('auteur', 'like', "%{$recherche}%")
+                ->orWhere('mots_cles', 'like', "%{$recherche}%")
+                ->orWhere('resume', 'like', "%{$recherche}%")
+                ->orWhere('encadreur_nom', 'like', "%{$recherche}%")
+                ->orWhere('filiere', 'like', "%{$recherche}%")
+                ->orWhere('annee', 'like', "%{$recherche}%")
+                ->orWhereHas('etudiant', function ($eq) use ($recherche) {
+                    $eq->where('matricule', 'like', "%{$recherche}%")
+                        ->orWhereHas('user', function ($uq) use ($recherche) {
+                            $uq->where('name', 'like', "%{$recherche}%")
+                                ->orWhere('prenom', 'like', "%{$recherche}%");
+                        });
+                });
+        });
     }
 
     $memoires = $query->latest()->get();
     $filieres = class_exists(\App\Models\Filiere::class) ? \App\Models\Filiere::orderBy('nom')->get() : collect();
     $annees = class_exists(\App\Models\AnneeAcademique::class) ? \App\Models\AnneeAcademique::orderByDesc('id')->get() : collect();
+    $anneesMemoires = \App\Models\Memoire::query()
+        ->where('statut', 'archive')
+        ->whereNotNull('annee')
+        ->where('annee', '!=', '')
+        ->distinct()
+        ->orderByDesc('annee')
+        ->pluck('annee');
 
-    return view('catalogue.index', compact('memoires', 'filieres', 'annees'));
+    return view('catalogue.index', compact('memoires', 'filieres', 'annees', 'anneesMemoires'));
 })->name('catalogue-index');
+
+Route::get('/catalogue/memoires/{memoire}/fichier', [MemoireValidationController::class, 'fichier'])->name('catalogue.fichier');
 
 Route::get('/catalogue/details/{memoire?}', function ($memoire = null) {
     $doc = $memoire
@@ -150,6 +184,18 @@ Route::post('/analyser-memoire/{memoire}', [PlagiarismController::class, 'analyz
         Route::patch('/memoires/{memoire}/valider-chef', [MemoireValidationController::class, 'validerChefDep'])->name('memoires.valider-chef');
         Route::patch('/memoires/{memoire}/publier', [MemoireValidationController::class, 'publierBibliothecaire'])->name('memoires.publier');
         Route::get('/memoires/archives', [MemoireValidationController::class, 'archives'])->name('memoires.archives');
+        Route::get('/memoires/{memoire}/fichier', [MemoireValidationController::class, 'fichier'])->name('memoires.fichier');
+
+        // Importation d'anciens mémoires dans le catalogue (Bibliothécaire / Admin)
+        Route::prefix('archives')->name('archives.')->group(function () {
+            Route::get('/importer', [ArchiveImportController::class, 'create'])->name('create');
+            Route::post('/televerser', [ArchiveImportController::class, 'uploadChunk'])->name('upload');
+            Route::post('/analyser-resume', [ArchiveImportController::class, 'analyzeResume'])->name('analyze-resume');
+            Route::post('/', [ArchiveImportController::class, 'store'])->name('store');
+            Route::get('/{memoire}/modifier', [ArchiveImportController::class, 'edit'])->name('edit');
+            Route::match(['PUT', 'PATCH'], '/{memoire}', [ArchiveImportController::class, 'update'])->name('update');
+            Route::delete('/{memoire}', [ArchiveImportController::class, 'destroy'])->name('destroy');
+        });
                 // Actions d'upload/suppression de la base anti-plagiat (utilisées par admin/memoires/index.blade.php)
         Route::post('/memoires/televerser', [AdminMemoireController::class, 'uploadChunk'])->name('memoires.upload');
         Route::post('/memoires', [AdminMemoireController::class, 'store'])->name('memoires.store');
