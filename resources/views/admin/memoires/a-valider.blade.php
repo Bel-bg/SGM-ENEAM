@@ -92,17 +92,20 @@
                     <tbody>
                         @foreach($memoires as $memoire)
                             <tr class="sgm-memoire-row" data-statut="{{ $memoire->statut }}" style="border-bottom: 1px solid var(--bordure-bandeau, #e9ecf7); vertical-align: top;">
-                                <!-- Étudiant -->
+                                <!-- Étudiant / Auteur -->
                                 <td style="padding: 14px 10px; min-width: 170px;">
                                     <div style="font-weight: 700; color: var(--texte-titre, #242d3a);">
-                                        {{ strtoupper($memoire->etudiant->user->name ?? $memoire->etudiant->nom ?? 'Étudiant') }}
-                                        {{ $memoire->etudiant->user->prenom ?? $memoire->etudiant->prenom ?? '' }}
+                                        {{ $memoire->nomAuteur() }}
                                     </div>
                                     <div style="font-size: 12px; color: var(--texte-discret, #64738a); margin-top: 2px;">
-                                        Mat. : {{ $memoire->etudiant->matricule ?? 'N/A' }}
+                                        @if($memoire->etudiant)
+                                            Mat. : {{ $memoire->etudiant->matricule ?? 'N/A' }}
+                                        @else
+                                            Archive importée @if($memoire->libelleAnnee()) • {{ $memoire->libelleAnnee() }} @endif
+                                        @endif
                                     </div>
                                     <div style="font-size: 12px; font-weight: 600; color: var(--bleu, #2342ae); margin-top: 2px;">
-                                        {{ $memoire->filiere->nom ?? 'Filière #' . $memoire->filiere_id }}
+                                        {{ $memoire->nomFiliere() }}
                                     </div>
                                 </td>
 
@@ -111,12 +114,14 @@
                                     <div style="font-weight: 700; color: var(--texte-titre, #242d3a); line-height: 1.4;">
                                         {{ $memoire->titre }}
                                     </div>
-                                    <div style="font-size: 12px; color: var(--texte-discret, #64738a); margin-top: 4px;">
-                                        Mots-clés : {{ $memoire->mots_cles }}
-                                    </div>
-                                    @if($memoire->encadreur_nom || $memoire->encadreur)
+                                    @if($memoire->mots_cles)
+                                        <div style="font-size: 12px; color: var(--texte-discret, #64738a); margin-top: 4px;">
+                                            Mots-clés : {{ $memoire->mots_cles }}
+                                        </div>
+                                    @endif
+                                    @if($memoire->nomEncadreur())
                                         <div style="font-size: 12px; color: var(--texte, #3a4352); margin-top: 2px;">
-                                            Encadreur : {{ $memoire->encadreur ? ($memoire->encadreur->prenom . ' ' . $memoire->encadreur->name) : $memoire->encadreur_nom }}
+                                            Encadreur : {{ $memoire->nomEncadreur() }}
                                         </div>
                                     @endif
                                     <div style="font-size: 11.5px; color: var(--texte-discret, #64738a); margin-top: 4px;">
@@ -127,14 +132,16 @@
                                 <!-- Lien PDF + Badge Taux de Plagiat -->
                                 <td style="padding: 14px 10px; white-space: nowrap;">
                                     <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-start;">
-                                        <a
-                                            href="{{ asset('storage/' . $memoire->fichier_pdf) }}"
-                                            target="_blank"
-                                            style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--fond-page, #f9fafb); border: 1px solid var(--separateur, #cad4e0); border-radius: var(--rayon, 6px); color: var(--texte-titre, #242d3a); text-decoration: none; font-size: 12.5px; font-weight: 600;"
-                                        >
-                                            <i class="bi bi-file-earmark-pdf" style="color: #dc2626;"></i>
-                                            <span>Ouvrir PDF</span>
-                                        </a>
+                                        @if($memoire->fichier_pdf || $memoire->fichier)
+                                            <a
+                                                href="{{ route('admin.memoires.fichier', $memoire->id) }}"
+                                                target="_blank"
+                                                style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--fond-page, #f9fafb); border: 1px solid var(--separateur, #cad4e0); border-radius: var(--rayon, 6px); color: var(--texte-titre, #242d3a); text-decoration: none; font-size: 12.5px; font-weight: 600;"
+                                            >
+                                                <i class="bi bi-file-earmark-pdf" style="color: #dc2626;"></i>
+                                                <span>Ouvrir PDF</span>
+                                            </a>
+                                        @endif
 
                                         @if(!is_null($memoire->taux_plagiat))
                                             @php

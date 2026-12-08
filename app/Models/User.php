@@ -60,13 +60,25 @@ class User extends Authenticatable
     // verifier un role précis : $user->hasRole('admin')
     public function hasRole(string $role): bool
     {
-        return $this->roles->contains('nom', $role);
+        return $this->hasAnyRole([$role]);
     }
 
     // verifier si l'utilisateur posède au moins un de roles passés
     public function hasAnyRole(array $roles): bool
     {
-        return $this->roles->whereIn('nom', $roles)->isNotEmpty();
+        $aliases = [
+            'bibliothecaire' => ['bibliothecaire', 'biblio'],
+            'biblio' => ['bibliothecaire', 'biblio'],
+            'chef_departement' => ['chef_departement', 'chef_dep'],
+            'chef_dep' => ['chef_departement', 'chef_dep'],
+        ];
+
+        $expanded = collect($roles)
+            ->flatMap(fn (string $role): array => $aliases[$role] ?? [$role])
+            ->unique()
+            ->all();
+
+        return $this->roles->whereIn('nom', $expanded)->isNotEmpty();
     }
 
     public function etudiant(): HasOne

@@ -7,15 +7,22 @@ use App\Models\AnneeAcademique;
 use App\Models\Filiere;
 use App\Models\Memoire;
 use App\Models\User;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
+use App\Services\Memoire\GeminiResumeExtractor;
 use App\Services\Plagiarism\PlagiarismAnalyzer;
 use App\Services\Plagiarism\TextExtractor;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Throwable;
 
 class MemoireController extends Controller
 {
+    public function __construct(
+        private readonly TextExtractor $extractor,
+        private readonly PlagiarismAnalyzer $analyzer,
+        private readonly GeminiResumeExtractor $resumeExtractor,
+    ) {}
     /**
      * Affiche le formulaire de dépôt de mémoire.
      */
@@ -43,14 +50,12 @@ class MemoireController extends Controller
             'annee_academique_id' => ['required', 'integer'],
             'encadreur_id'        => ['nullable', 'integer'],
             'mots_cles'           => ['required', 'string', 'max:255'],
-            'resume'              => ['required', 'string', 'min:50'],
             'fichier_pdf'         => ['required', 'file', 'mimes:pdf', 'max:20480'], // 20 Mo max
             'certifie_original'   => ['accepted'],
         ], [
             'fichier_pdf.required' => 'Veuillez sélectionner le fichier PDF de votre mémoire.',
             'fichier_pdf.mimes'    => 'Le document doit obligatoirement être au format PDF.',
             'fichier_pdf.max'      => 'La taille du fichier PDF ne doit pas dépasser 20 Mo.',
-            'resume.min'           => 'Le résumé doit contenir au moins 50 caractères.',
             'certifie_original.accepted' => 'Vous devez certifier l’authenticité de votre travail.',
         ]);
 
@@ -62,10 +67,30 @@ class MemoireController extends Controller
         $nomFichier = time() . '_' . Str::slug(Str::limit($validated['titre'], 50)) . '.pdf';
         $cheminPdf = $file->storeAs('memoires', $nomFichier, 'public');
 
+        if ($cheminPdf === false) {
+            return back()
+                ->withInput()
+                ->withErrors(['fichier_pdf' => 'Impossible d’enregistrer le fichier PDF.']);
+        }
+
+        $cheminAbsolu = Storage::disk('public')->path($cheminPdf);
+
+        // Détection et extraction exacte du résumé depuis les 10 premières pages via Gemini
+        try {
+            $texteDixPages = $this->extractor->extractFirstPages($cheminAbsolu, 10);
+            $resumeExtrait = $this->resumeExtractor->extract($texteDixPages);
+        } catch (Throwable $e) {
+            Storage::disk('public')->delete($cheminPdf);
+
+            return back()
+                ->withInput()
+                ->withErrors(['fichier_pdf' => $e->getMessage()]);
+        }
+
         // Analyse anti-plagiat automatique contre les mémoires publics existants
         $tauxPlagiat = 0;
         try {
-            $texteSoumis = $extractor->extract(Storage::disk('public')->path($cheminPdf));
+            $texteSoumis = $this->extractor->extract($cheminAbsolu);
 
             $references = Memoire::query()
                 ->whereNotNull('texte')
@@ -81,12 +106,15 @@ class MemoireController extends Controller
                 ->all();
 
             if (!empty($references)) {
-                $analyse = $analyzer->analyze($references, $texteSoumis);
-                // Adapte la clé selon le retour de PlagiarismAnalyzer ('overall_score', 'score', 'rate', etc.)
-                $tauxPlagiat = $analyse['overall_score'] ?? $analyse['score'] ?? $analyse['percentage'] ?? 0;
+                $analyse = $this->analyzer->analyze($references, $texteSoumis);
+                $tauxPlagiat = $analyse['global_score'] ?? $analyse['overall_score'] ?? $analyse['score'] ?? $analyse['percentage'] ?? 0;
             }
-        } catch (\Throwable $e) {
-            report($e);
+        } catch (Throwable $e) {
+            try {
+                report($e);
+            } catch (Throwable) {
+                // Ignore si le canal de log n'est pas accessible.
+            }
         }
 
         Memoire::create([
@@ -97,7 +125,7 @@ class MemoireController extends Controller
             'encadreur_id'        => $validated['encadreur_id'] ?? null,
             'encadreur_nom'       => $request->input('encadreur_nom'),
             'mots_cles'           => $validated['mots_cles'],
-            'resume'              => $validated['resume'],
+            'resume'              => $resumeExtrait,
             'fichier_pdf'         => $cheminPdf,
             'statut'              => 'soumis',
             'taux_plagiat'        => $tauxPlagiat,
@@ -106,6 +134,6 @@ class MemoireController extends Controller
 
         return redirect()
             ->route('etudiant.dashboard')
-            ->with('status', 'Votre mémoire a été déposé avec succès et transmis pour validation.');
+            ->with('status', 'Votre mémoire a été déposé avec succès (résumé détecté automatiquement) et transmis pour validation.');
     }
 }

@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Memoire;
+use App\Services\Plagiarism\TextExtractor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Services\Plagiarism\TextExtractor;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Throwable;
 
 
 
@@ -79,13 +81,24 @@ return view('admin.memoires.a-valider', compact('memoires'));
 
             // Indexation automatique dans la base anti-plagiat si le texte n'est pas encore extrait
             if (blank($memoire->texte) && $memoire->fichier_pdf && Storage::disk('public')->exists($memoire->fichier_pdf)) {
-                $cheminAbsolu = Storage::disk('public')->path($memoire->fichier_pdf);
-                $donneesPublication['texte'] = $extractor->extract($cheminAbsolu);
+                try {
+                    $cheminAbsolu = Storage::disk('public')->path($memoire->fichier_pdf);
+                    $donneesPublication['texte'] = $extractor->extract($cheminAbsolu);
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
+            }
 
-                // Synchronise aussi les métadonnées textuelles attendues par PlagiarismController
-                $donneesPublication['auteur'] = trim(($memoire->etudiant->prenom ?? '') . ' ' . ($memoire->etudiant->user->name ?? $memoire->etudiant->nom ?? 'Étudiant ENEAM'));
-                $donneesPublication['filiere'] = $memoire->filiere->nom ?? null;
-                $donneesPublication['annee'] = $memoire->anneeAcademique->annee ?? $memoire->anneeAcademique->libelle ?? date('Y');
+            if (blank($memoire->auteur)) {
+                $donneesPublication['auteur'] = $memoire->nomAuteur();
+            }
+
+            if (blank($memoire->getRawOriginal('filiere')) && $memoire->filiere_id) {
+                $donneesPublication['filiere'] = $memoire->nomFiliere();
+            }
+
+            if (blank($memoire->annee)) {
+                $donneesPublication['annee'] = $memoire->libelleAnnee() ?? date('Y');
             }
 
             $memoire->update($donneesPublication);
@@ -103,14 +116,40 @@ return view('admin.memoires.a-valider', compact('memoires'));
     }
 
     public function archives()
-{
-    $memoires = Memoire::with(['etudiant', 'filiere', 'anneeAcademique'])
-        ->where('statut', 'archive')
-        ->latest()
-        ->get();
+    {
+        $memoires = Memoire::with(['etudiant', 'filiere', 'anneeAcademique'])
+            ->where('statut', 'archive')
+            ->latest()
+            ->get();
 
-    return view('admin.memoires.archives', compact('memoires'));
-}
+        return view('admin.memoires.archives', compact('memoires'));
+    }
 
+    /**
+     * Sert le document PDF d'un mémoire public (catalogue) ou accessible au personnel / auteur.
+     */
+    public function fichier(Memoire $memoire): BinaryFileResponse
+    {
+        $user = Auth::user();
+        $estPublic = $memoire->statut === 'archive';
+        $estPersonnel = $user?->hasAnyRole(['admin', 'chef_departement', 'bibliothecaire']) ?? false;
+        $estProprietaire = $user && $memoire->etudiant_id !== null
+            && ($memoire->etudiant_id === ($user->etudiant->id ?? $user->id));
 
+        abort_unless($estPublic || $estPersonnel || $estProprietaire, 403, 'Accès non autorisé à ce document.');
+
+        $cheminAbsolu = null;
+
+        if ($memoire->fichier_pdf && Storage::disk('public')->exists($memoire->fichier_pdf)) {
+            $cheminAbsolu = Storage::disk('public')->path($memoire->fichier_pdf);
+        } elseif ($memoire->fichier && Storage::disk('local')->exists($memoire->fichier)) {
+            $cheminAbsolu = Storage::disk('local')->path($memoire->fichier);
+        }
+
+        abort_if($cheminAbsolu === null, 404, 'Le fichier PDF de ce mémoire est introuvable.');
+
+        return response()->file($cheminAbsolu, [
+            'Content-Type' => 'application/pdf',
+        ]);
+    }
 }
