@@ -138,6 +138,15 @@ test('the librarian can import an old thesis via chunked upload with gemini resu
         'chunk' => UploadedFile::fake()->createWithContent('chunk.part', $pdfContent),
     ], ['Accept' => 'application/json'])->assertOk();
 
+    $analyzeResponse = $this->actingAs($biblio)->postJson(route('admin.archives.analyze-resume'), [
+        'upload_id' => $uploadId,
+        'total' => 1,
+    ]);
+
+    $analyzeResponse->assertOk()
+        ->assertJsonPath('upload_id', $uploadId)
+        ->assertJsonPath('resume', $exactResume);
+
     $response = $this->actingAs($biblio)->postJson(route('admin.archives.store'), [
         'upload_id' => $uploadId,
         'total' => 1,
@@ -147,6 +156,7 @@ test('the librarian can import an old thesis via chunked upload with gemini resu
         'annee' => '2019',
         'encadreur_nom' => 'Dr. Maurice Comlan',
         'mots_cles' => 'SIH, santé, numérique',
+        'resume' => $exactResume,
     ]);
 
     $response->assertCreated()

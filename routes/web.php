@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\ArchiveImportController;
 use App\Http\Controllers\Admin\MemoireController as AdminMemoireController;
 use App\Http\Controllers\Admin\MemoireValidationController;
 use App\Http\Controllers\Auth\EtudiantAuthController;
+use App\Http\Controllers\Etudiant\FavoriController;
 use App\Http\Controllers\Etudiant\MemoireController;
 use App\Http\Controllers\PlagiarismController;
 use App\Http\Controllers\ProfileController;
@@ -16,11 +17,28 @@ use Illuminate\Support\Facades\Route;
 | Routes Publiques
 */
 Route::get('/', function () {
-    return view('landing.index');
+    $filieres = class_exists(\App\Models\Filiere::class) ? \App\Models\Filiere::orderBy('nom')->get() : collect();
+    $anneesMemoires = \App\Models\Memoire::query()
+        ->where('statut', 'archive')
+        ->whereNotNull('annee')
+        ->where('annee', '!=', '')
+        ->distinct()
+        ->orderByDesc('annee')
+        ->pluck('annee');
+
+    return view('landing.index', compact('filieres', 'anneesMemoires'));
 })->name('landing-index');
 
 Route::get('/catalogue', function (Request $request) {
-    $query = \App\Models\Memoire::with(['etudiant.user', 'filiere', 'anneeAcademique'])
+    $user = Auth::user();
+    $estEtudiant = $user && $user->hasRole('etudiant');
+
+    $relations = ['etudiant.user', 'filiere', 'anneeAcademique'];
+    if ($estEtudiant) {
+        $relations['favoris'] = fn ($q) => $q->where('user_id', $user->id);
+    }
+
+    $query = \App\Models\Memoire::with($relations)
         ->where('statut', 'archive');
 
     if ($request->filled('filiere')) {
@@ -55,7 +73,15 @@ Route::get('/catalogue', function (Request $request) {
         });
     }
 
-    $memoires = $query->latest()->get();
+    $tri = $request->input('tri', 'recent');
+    match ($tri) {
+        'ancien' => $query->oldest(),
+        'titre' => $query->orderBy('titre'),
+        'annee_desc' => $query->orderByDesc('annee')->latest(),
+        default => $query->latest(),
+    };
+
+    $memoires = $query->get();
     $filieres = class_exists(\App\Models\Filiere::class) ? \App\Models\Filiere::orderBy('nom')->get() : collect();
     $annees = class_exists(\App\Models\AnneeAcademique::class) ? \App\Models\AnneeAcademique::orderByDesc('id')->get() : collect();
     $anneesMemoires = \App\Models\Memoire::query()
@@ -66,31 +92,37 @@ Route::get('/catalogue', function (Request $request) {
         ->orderByDesc('annee')
         ->pluck('annee');
 
-    return view('catalogue.index', compact('memoires', 'filieres', 'annees', 'anneesMemoires'));
+    return view('catalogue.index', compact('memoires', 'filieres', 'annees', 'anneesMemoires', 'tri'));
 })->name('catalogue-index');
 
 Route::get('/catalogue/memoires/{memoire}/fichier', [MemoireValidationController::class, 'fichier'])->name('catalogue.fichier');
 
 Route::get('/catalogue/details/{memoire?}', function ($memoire = null) {
     $doc = $memoire
-        ? \App\Models\Memoire::with(['etudiant', 'filiere', 'anneeAcademique'])
+        ? \App\Models\Memoire::with(['etudiant.user', 'filiere', 'anneeAcademique', 'encadreur'])
             ->where('statut', 'archive')
             ->findOrFail($memoire)
-        : \App\Models\Memoire::with(['etudiant', 'filiere', 'anneeAcademique'])
+        : \App\Models\Memoire::with(['etudiant.user', 'filiere', 'anneeAcademique', 'encadreur'])
             ->where('statut', 'archive')
             ->latest()
             ->first();
 
-    $suggestions = \App\Models\Memoire::with(['etudiant', 'filiere'])
+    $suggestions = \App\Models\Memoire::with(['etudiant.user', 'filiere'])
         ->where('statut', 'archive')
-        ->when($doc, fn($q) => $q->where('id', '!=', $doc->id))
+        ->when($doc, fn ($q) => $q->where('id', '!=', $doc->id))
         ->latest()
         ->take(4)
         ->get();
 
+    $user = Auth::user();
+    $estFavori = $doc && $user && $user->hasRole('etudiant')
+        ? $doc->estFavoriPour($user)
+        : false;
+
     return view('catalogue.details', [
         'memoire' => $doc,
         'suggestions' => $suggestions,
+        'estFavori' => $estFavori,
     ]);
 })->name('catalogue-details');
 
@@ -150,6 +182,9 @@ Route::middleware('auth')->group(function () {
             abort_unless(Auth::user()->hasRole('etudiant'), 403, 'Accès réservé aux étudiants.');
             return view('etudiant.suivi');
         })->name('suivi');
+
+        Route::get('/favoris', [FavoriController::class, 'index'])->name('favoris');
+        Route::post('/favoris/{memoire}', [FavoriController::class, 'toggle'])->name('favoris.toggle');
 
         Route::get('/profil', function () {
             abort_unless(Auth::user()->hasRole('etudiant'), 403, 'Accès réservé aux étudiants.');
@@ -223,7 +258,7 @@ Route::post('/analyser-memoire/{memoire}', [PlagiarismController::class, 'analyz
 });
 
 // Alias de compatibilité pour la nouvelle page d'accueil
-Route::get('/archives', fn () => redirect()->route('catalogue-index'))->name('archives.index');
+Route::get('/archives', fn (Request $request) => redirect()->route('catalogue-index', $request->query()))->name('archives.index');
 Route::get('/depot-memoire', fn () => redirect()->route('etudiant.upload'))->name('etudiant.memoire.create');
 Route::get('/connexion-etudiant', fn () => redirect()->route('etudiant.login'))->name('etudiant.connexion');
 Route::get('/connexion-etudiant', fn () => redirect()->route('etudiant.login'))->name('etudiant.connexion');

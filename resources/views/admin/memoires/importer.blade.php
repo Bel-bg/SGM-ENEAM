@@ -381,6 +381,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             const config = {
                 uploadUrl: @json(route('admin.archives.upload')),
+                analyzeUrl: @json(route('admin.archives.analyze-resume')),
                 storeUrl: @json(route('admin.archives.store')),
                 csrfToken: @json(csrf_token()),
             };
@@ -394,9 +395,20 @@
             const successLink = document.getElementById('archive-succes-lien');
             const successResume = document.getElementById('archive-succes-resume');
 
+            const dropzone = document.getElementById('archive-dropzone');
+            const fileInput = document.getElementById('archive-fichier');
+            const emptyState = document.getElementById('archive-dropzone-empty');
+            const fileState = document.getElementById('archive-dropzone-file');
+            const fileNameEl = document.getElementById('archive-file-name');
+            const fileSizeEl = document.getElementById('archive-file-size');
+            const removeBtn = document.getElementById('archive-remove-file');
+            const resumePanel = document.getElementById('archive-resume-panel');
+            const resumeField = document.getElementById('archive-resume');
+
             const chunkSize = 1024 * 1024;
             const maxFileSize = 60 * 1024 * 1024;
             let busy = false;
+            let analyzedUpload = null;
 
             const showError = (message) => {
                 errorBox.textContent = message;
@@ -408,11 +420,35 @@
                 status.textContent = message;
             };
 
+            const updateSubmitState = () => {
+                submitButton.disabled = busy || ! analyzedUpload;
+            };
+
             const setBusy = (value) => {
                 busy = value;
-                submitButton.disabled = value;
                 submitButton.querySelector('.plagiat-spinner').hidden = ! value;
                 submitButton.classList.toggle('est-chargement', value);
+                updateSubmitState();
+            };
+
+            const formatBytes = (bytes) => {
+                if (bytes === 0) return '0 Octet';
+                const k = 1024;
+                const sizes = ['Octets', 'Ko', 'Mo'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            };
+
+            const resetFileSelection = () => {
+                analyzedUpload = null;
+                fileInput.value = '';
+                fileState.style.display = 'none';
+                emptyState.style.display = 'block';
+                dropzone.style.borderColor = '#cad4e0';
+                dropzone.style.backgroundColor = '#f9fafb';
+                resumePanel.hidden = true;
+                resumeField.value = '';
+                updateSubmitState();
             };
 
             const createUuid = () => {
@@ -438,7 +474,7 @@
                     }
                 } catch (e) {}
 
-                return 'Une erreur est survenue lors de l’importation. Merci de réessayer.';
+                return 'Une erreur est survenue lors du traitement. Merci de réessayer.';
             };
 
             const uploadFile = async (file) => {
@@ -476,50 +512,44 @@
                 return { uploadId, total };
             };
 
-            form.addEventListener('submit', async (event) => {
-                event.preventDefault();
-                if (busy) return;
+            const processDroppedFile = async (file) => {
+                if (busy || ! file) return;
 
                 errorBox.hidden = true;
                 successBox.hidden = true;
                 successResume.hidden = true;
-                setStatus('');
-
-                const titre = document.getElementById('archive-titre').value.trim();
-                const auteur = document.getElementById('archive-auteur').value.trim();
-                const filiereId = document.getElementById('archive-filiere').value;
-                const annee = document.getElementById('archive-annee').value.trim();
-                const encadreurNom = document.getElementById('archive-encadreur').value.trim();
-                const motsCles = document.getElementById('archive-mots-cles').value.trim();
-                const file = document.getElementById('archive-fichier').files[0];
-
-                if (! titre || ! auteur || ! filiereId || ! annee) {
-                    showError('Veuillez renseigner le titre, l’auteur, la filière et l’année de soutenance.');
-                    return;
-                }
-
-                if (! file) {
-                    showError('Veuillez sélectionner le fichier PDF du mémoire.');
-                    return;
-                }
+                analyzedUpload = null;
+                resumePanel.hidden = true;
+                resumeField.value = '';
+                updateSubmitState();
 
                 if (! file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
                     showError('Le document doit obligatoirement être au format PDF.');
+                    fileInput.value = '';
                     return;
                 }
 
                 if (file.size > maxFileSize) {
                     showError('Le fichier PDF dépasse la taille maximale autorisée (60 Mo).');
+                    fileInput.value = '';
                     return;
                 }
 
+                fileNameEl.textContent = file.name;
+                fileSizeEl.textContent = formatBytes(file.size);
+                emptyState.style.display = 'none';
+                fileState.style.display = 'flex';
+                dropzone.style.borderColor = '#2342ae';
+                dropzone.style.backgroundColor = '#ffffff';
+
                 setBusy(true);
+                setStatus('Envoi du fichier...');
 
                 try {
                     const upload = await uploadFile(file);
-                    setStatus('Détection du résumé via Gemini (10 premières pages) et publication...');
+                    setStatus('Analyse des 10 premières pages et extraction du résumé via Gemini...');
 
-                    const response = await fetch(config.storeUrl, {
+                    const analyzeResponse = await fetch(config.analyzeUrl, {
                         method: 'POST',
                         headers: {
                             'Accept': 'application/json',
@@ -529,12 +559,131 @@
                         body: JSON.stringify({
                             upload_id: upload.uploadId,
                             total: upload.total,
+                        }),
+                    });
+
+                    if (! analyzeResponse.ok) {
+                        throw new Error(await readErrorMessage(analyzeResponse));
+                    }
+
+                    const analyzeData = await analyzeResponse.json();
+                    analyzedUpload = {
+                        uploadId: analyzeData.upload_id,
+                        total: analyzeData.total,
+                    };
+                    resumeField.value = analyzeData.resume || '';
+                    resumePanel.hidden = false;
+                    setStatus('Résumé extrait. Lisez-le ci-dessus puis cliquez sur « Publier au catalogue ».');
+                    resumePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                } catch (error) {
+                    resetFileSelection();
+                    setStatus('');
+                    showError(error.message || 'Impossible d’extraire le résumé de ce PDF.');
+                } finally {
+                    setBusy(false);
+                }
+            };
+
+            dropzone.addEventListener('click', (event) => {
+                if (busy) return;
+                if (event.target === removeBtn || removeBtn.contains(event.target)) return;
+                fileInput.click();
+            });
+
+            dropzone.addEventListener('keydown', (event) => {
+                if ((event.key === 'Enter' || event.key === ' ') && ! busy) {
+                    event.preventDefault();
+                    fileInput.click();
+                }
+            });
+
+            fileInput.addEventListener('change', () => {
+                if (fileInput.files.length > 0) {
+                    processDroppedFile(fileInput.files[0]);
+                }
+            });
+
+            dropzone.addEventListener('dragover', (event) => {
+                event.preventDefault();
+                if (! busy) {
+                    dropzone.style.borderColor = '#2342ae';
+                    dropzone.style.backgroundColor = '#eff6ff';
+                }
+            });
+
+            dropzone.addEventListener('dragleave', () => {
+                dropzone.style.borderColor = analyzedUpload ? '#2342ae' : '#cad4e0';
+                dropzone.style.backgroundColor = analyzedUpload ? '#ffffff' : '#f9fafb';
+            });
+
+            dropzone.addEventListener('drop', (event) => {
+                event.preventDefault();
+                if (busy) return;
+                if (event.dataTransfer.files.length > 0) {
+                    processDroppedFile(event.dataTransfer.files[0]);
+                }
+            });
+
+            removeBtn.addEventListener('click', (event) => {
+                event.stopPropagation();
+                if (busy) return;
+                errorBox.hidden = true;
+                setStatus('');
+                resetFileSelection();
+            });
+
+            form.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                if (busy) return;
+
+                errorBox.hidden = true;
+                successBox.hidden = true;
+                successResume.hidden = true;
+
+                const titre = document.getElementById('archive-titre').value.trim();
+                const auteur = document.getElementById('archive-auteur').value.trim();
+                const filiereId = document.getElementById('archive-filiere').value;
+                const annee = document.getElementById('archive-annee').value.trim();
+                const encadreurNom = document.getElementById('archive-encadreur').value.trim();
+                const motsCles = document.getElementById('archive-mots-cles').value.trim();
+                const resume = resumeField.value.trim();
+
+                if (! titre || ! auteur || ! filiereId || ! annee) {
+                    showError('Veuillez renseigner le titre, l’auteur, la filière et l’année de soutenance.');
+                    return;
+                }
+
+                if (! analyzedUpload) {
+                    showError('Veuillez d’abord déposer le PDF dans la dropzone afin de détecter et vérifier le résumé.');
+                    return;
+                }
+
+                if (! resume) {
+                    showError('Le résumé détecté ne peut pas être vide avant publication.');
+                    return;
+                }
+
+                setBusy(true);
+                setStatus('Publication au catalogue et indexation anti-plagiat...');
+
+                try {
+                    const response = await fetch(config.storeUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': config.csrfToken,
+                        },
+                        body: JSON.stringify({
+                            upload_id: analyzedUpload.uploadId,
+                            total: analyzedUpload.total,
                             titre,
                             auteur,
                             filiere_id: Number(filiereId),
                             annee,
                             encadreur_nom: encadreurNom || null,
                             mots_cles: motsCles || null,
+                            resume,
                         }),
                     });
 
@@ -544,18 +693,19 @@
 
                     const result = await response.json();
                     form.reset();
+                    resetFileSelection();
                     setStatus('');
                     successMsg.textContent = result.message || 'Mémoire publié dans le catalogue.';
                     successLink.href = result.memoire?.catalogue_url || '#';
                     if (result.memoire?.resume) {
-                        successResume.textContent = 'Résumé détecté : ' + result.memoire.resume;
+                        successResume.textContent = 'Résumé publié : ' + result.memoire.resume;
                         successResume.hidden = false;
                     }
                     successBox.hidden = false;
                     window.setTimeout(() => window.location.reload(), 1500);
                 } catch (error) {
                     setStatus('');
-                    showError(error.message || 'Impossible d’importer ce mémoire.');
+                    showError(error.message || 'Impossible de publier ce mémoire.');
                 } finally {
                     setBusy(false);
                 }

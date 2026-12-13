@@ -50,6 +50,24 @@ class Memoire extends Model
         return $this->belongsTo(User::class, 'encadreur_id');
     }
 
+    public function favoris()
+    {
+        return $this->hasMany(Favori::class);
+    }
+
+    public function estFavoriPour(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        if ($this->relationLoaded('favoris')) {
+            return $this->favoris->contains('user_id', $user->id);
+        }
+
+        return $this->favoris()->where('user_id', $user->id)->exists();
+    }
+
     public function estExploitable(): bool
     {
         return filled($this->texte);

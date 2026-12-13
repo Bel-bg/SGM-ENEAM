@@ -12,6 +12,7 @@
         'rejete'           => 'Statut : Rejeté - Action requise',
         default            => 'Consultez le statut et les impressions',
     };
+    $nbFavoris = Auth::user()->favoris()->count();
 @endphp
 
 <!-- Grille des modules SGM-ENEAM -->
@@ -85,10 +86,10 @@
                 </span>
             </a>
 
-            <a href="#" class="etudiant-lien-item">
+            <a href="{{ route('etudiant.favoris') }}" class="etudiant-lien-item">
                 <div>
                     <strong>Mes mémoires favoris</strong>
-                    <span>Accédez rapidement aux mémoires sauvegardés</span>
+                    <span>{{ $nbFavoris }} {{ $nbFavoris > 1 ? 'mémoires sauvegardés' : 'mémoire sauvegardé' }}</span>
                 </div>
                 <span class="etudiant-fleche">
                     <svg xmlns="http://w3.org" width="16" height="16" fill="currentColor" class="bi bi-chevron-right" viewBox="0 0 16 16">
