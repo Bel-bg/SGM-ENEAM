@@ -178,22 +178,9 @@
                         </div>
                     </div>
 
-                    <div style="margin-bottom: 20px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                            <label for="resume" style="font-size: 13px; font-weight: 600; color: var(--texte-titre, #242d3a);">
-                                Résumé <span style="color: #dc2626;">*</span>
-                            </label>
-                            <span id="sgm-resume-count" style="font-size: 12px; color: var(--texte-discret, #64738a);">0 caractère</span>
-                        </div>
-                        <textarea
-                            id="resume"
-                            name="resume"
-                            rows="4"
-                            required
-                            placeholder="Résumé du contexte, de la problématique et des résultats..."
-                            class="sgm-minimal-input"
-                            style="width: 100%; padding: 10px 12px; background-color: #ffffff; color: #242d3a; border: 1px solid var(--separateur, #cad4e0); border-radius: var(--rayon, 6px); font-size: 14px; line-height: 1.5; resize: vertical; outline: none; color-scheme: light;"
-                        >{{ old('resume') }}</textarea>
+                    <div style="margin-bottom: 20px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: var(--rayon, 6px); padding: 12px 14px; font-size: 13px; color: #1e3a8a; line-height: 1.5;">
+                        <strong>Détection automatique du résumé (Gemini) :</strong>
+                        lors du dépôt, le système lit automatiquement les 10 premières pages de votre fichier PDF pour en extraire mot pour mot la section <em>Résumé</em>. Assurez-vous que votre résumé figure bien dans les 10 premières pages du document, sinon le dépôt sera refusé.
                     </div>
 
                     <div style="margin-bottom: 22px;">

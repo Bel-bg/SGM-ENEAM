@@ -92,17 +92,20 @@
                     <tbody>
                         @foreach($memoires as $memoire)
                             <tr class="sgm-memoire-row" data-statut="{{ $memoire->statut }}" style="border-bottom: 1px solid var(--bordure-bandeau, #e9ecf7); vertical-align: top;">
-                                <!-- Étudiant -->
+                                <!-- Étudiant / Auteur -->
                                 <td style="padding: 14px 10px; min-width: 170px;">
                                     <div style="font-weight: 700; color: var(--texte-titre, #242d3a);">
-                                        {{ strtoupper($memoire->etudiant->user->name ?? $memoire->etudiant->nom ?? 'Étudiant') }}
-                                        {{ $memoire->etudiant->user->prenom ?? $memoire->etudiant->prenom ?? '' }}
+                                        {{ $memoire->nomAuteur() }}
                                     </div>
                                     <div style="font-size: 12px; color: var(--texte-discret, #64738a); margin-top: 2px;">
-                                        Mat. : {{ $memoire->etudiant->matricule ?? 'N/A' }}
+                                        @if($memoire->etudiant)
+                                            Mat. : {{ $memoire->etudiant->matricule ?? 'N/A' }}
+                                        @else
+                                            Archive importée @if($memoire->libelleAnnee()) • {{ $memoire->libelleAnnee() }} @endif
+                                        @endif
                                     </div>
                                     <div style="font-size: 12px; font-weight: 600; color: var(--bleu, #2342ae); margin-top: 2px;">
-                                        {{ $memoire->filiere->nom ?? 'Filière #' . $memoire->filiere_id }}
+                                        {{ $memoire->nomFiliere() }}
                                     </div>
                                 </td>
 
@@ -111,12 +114,14 @@
                                     <div style="font-weight: 700; color: var(--texte-titre, #242d3a); line-height: 1.4;">
                                         {{ $memoire->titre }}
                                     </div>
-                                    <div style="font-size: 12px; color: var(--texte-discret, #64738a); margin-top: 4px;">
-                                        Mots-clés : {{ $memoire->mots_cles }}
-                                    </div>
-                                    @if($memoire->encadreur_nom || $memoire->encadreur)
+                                    @if($memoire->mots_cles)
+                                        <div style="font-size: 12px; color: var(--texte-discret, #64738a); margin-top: 4px;">
+                                            Mots-clés : {{ $memoire->mots_cles }}
+                                        </div>
+                                    @endif
+                                    @if($memoire->nomEncadreur())
                                         <div style="font-size: 12px; color: var(--texte, #3a4352); margin-top: 2px;">
-                                            Encadreur : {{ $memoire->encadreur ? ($memoire->encadreur->prenom . ' ' . $memoire->encadreur->name) : $memoire->encadreur_nom }}
+                                            Encadreur : {{ $memoire->nomEncadreur() }}
                                         </div>
                                     @endif
                                     <div style="font-size: 11.5px; color: var(--texte-discret, #64738a); margin-top: 4px;">
@@ -127,14 +132,16 @@
                                 <!-- Lien PDF + Badge Taux de Plagiat -->
                                 <td style="padding: 14px 10px; white-space: nowrap;">
                                     <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-start;">
-                                        <a
-                                            href="{{ asset('storage/' . $memoire->fichier_pdf) }}"
-                                            target="_blank"
-                                            style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--fond-page, #f9fafb); border: 1px solid var(--separateur, #cad4e0); border-radius: var(--rayon, 6px); color: var(--texte-titre, #242d3a); text-decoration: none; font-size: 12.5px; font-weight: 600;"
-                                        >
-                                            <i class="bi bi-file-earmark-pdf" style="color: #dc2626;"></i>
-                                            <span>Ouvrir PDF</span>
-                                        </a>
+                                        @if($memoire->fichier_pdf || $memoire->fichier)
+                                            <a
+                                                href="{{ route('admin.memoires.fichier', $memoire->id) }}"
+                                                target="_blank"
+                                                style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--fond-page, #f9fafb); border: 1px solid var(--separateur, #cad4e0); border-radius: var(--rayon, 6px); color: var(--texte-titre, #242d3a); text-decoration: none; font-size: 12.5px; font-weight: 600;"
+                                            >
+                                                <i class="bi bi-file-earmark-pdf" style="color: #dc2626;"></i>
+                                                <span>Ouvrir PDF</span>
+                                            </a>
+                                        @endif
 
                                         @if(!is_null($memoire->taux_plagiat))
                                             @php
@@ -142,10 +149,6 @@
                                                 $plagiatBg = $taux >= 30 ? '#fee2e2' : ($taux >= 15 ? '#fef3c7' : '#dcfce7');
                                                 $plagiatColor = $taux >= 30 ? '#991b1b' : ($taux >= 15 ? '#92400e' : '#166534');
                                             @endphp
-                                            <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: {{ $plagiatBg }}; color: {{ $plagiatColor }};">
-                                                <i class="bi bi-shield-exclamation"></i>
-                                                <span>Similarité : {{ number_format($taux, 1) }} %</span>
-                                            </span>
                                         @else
                                             <span style="font-size: 11.5px; color: var(--texte-discret, #64738a);">
                                                 Non analysé
@@ -157,23 +160,23 @@
                                 <!-- Badge Statut -->
                                 <td style="padding: 14px 10px; white-space: nowrap;">
                                     @if($memoire->statut === 'soumis')
-                                        <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #fef3c7; color: #92400e;">
-                                            En attente Chef Dép.
+                                        <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #92400e; color: #fff;">
+                                            En attente 
                                         </span>
                                     @elseif($memoire->statut === 'valide_chef_dep')
-                                        <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #dbeafe; color: #1e40af;">
-                                            Validé (Attente Biblio)
+                                        <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #1e40af; color: #fff;">
+                                            Validé 
                                         </span>
                                     @elseif($memoire->statut === 'archive')
-                                        <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #dcfce7; color: #166534;">
-                                            Public (Catalogue)
+                                        <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #166534; color: #fff;">
+                                            Public
                                         </span>
                                     @elseif($memoire->statut === 'rejete')
-                                        <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #fee2e2; color: #991b1b;">
+                                        <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #991b1b; color: #fff;">
                                             Rejeté
                                         </span>
                                     @else
-                                        <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #f1f5f9; color: #475569;">
+                                        <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #475569; color: #fff;">
                                             {{ ucfirst($memoire->statut) }}
                                         </span>
                                     @endif
@@ -191,9 +194,9 @@
                                                     display: inline-flex;
                                                     align-items: center;
                                                     gap: 6px;
-                                                    background: #fefce8;
-                                                    color: #854d0e;
-                                                    border: 1px solid #fde047;
+                                                    background: #854d0e;
+                                                    color: #fff;
+                                                    border: 1px solid #854d0e;
                                                     padding: 6px 11px;
                                                     border-radius: var(--rayon, 6px);
                                                     font-size: 12.5px;
@@ -202,7 +205,6 @@
                                                 "
                                                 title="Lancer la détection de plagiat sur ce mémoire"
                                             >
-                                                <i class="bi bi-shield-check"></i>
                                                 <span>Vérifier le taux de plagiat</span>
                                             </a>
                                         @endif
@@ -221,7 +223,7 @@
                                             <button
                                                 type="button"
                                                 onclick="ouvrirModalRejet({{ $memoire->id }}, '{{ addslashes($memoire->titre) }}')"
-                                                style="background: #ffffff; color: #dc2626; border: 1px solid #fecaca; padding: 6px 11px; border-radius: var(--rayon, 6px); font-size: 12.5px; font-weight: 600; cursor: pointer;"
+                                                style="background: #dc2626; color: #fff; border: 1px solid #dc2626; padding: 6px 11px; border-radius: var(--rayon, 6px); font-size: 12.5px; font-weight: 600; cursor: pointer;"
                                             >
                                                 Rejeter
                                             </button>
@@ -338,3 +340,4 @@
         }
     </script>
 @endsection
+<!-- Similarite -->

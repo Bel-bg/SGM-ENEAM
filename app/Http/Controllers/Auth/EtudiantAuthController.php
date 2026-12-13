@@ -7,7 +7,9 @@ use App\Mail\VerificationCodeMail;
 use App\Models\Etudiant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class EtudiantAuthController extends Controller
 {
@@ -45,8 +47,25 @@ class EtudiantAuthController extends Controller
             'otp_expires_at' => now()->addMinutes(10),
         ]);
 
-        // Envoi de l'e-mail
-        Mail::to($user->email)->send(new VerificationCodeMail($code, $user));
+        // Envoi de l'e-mail via SMTP
+        try {
+            Mail::to($user->email)->send(new VerificationCodeMail($code, $user));
+        } catch (Throwable $exception) {
+            Log::error('Échec envoi OTP étudiant par SMTP.', [
+                'user_id' => $user->id,
+                'email' => $user->email,
+                'exception' => $exception->getMessage(),
+            ]);
+
+            $user->update([
+                'otp_code' => null,
+                'otp_expires_at' => null,
+            ]);
+
+            return back()
+                ->withInput()
+                ->withErrors(['matricule' => 'Impossible d’envoyer le code de vérification par e-mail pour le moment. Réessayez dans quelques instants.']);
+        }
 
         // Stockage du matricule en session pour l'étape 2
         session(['etudiant_matricule_otp' => $etudiant->matricule]);

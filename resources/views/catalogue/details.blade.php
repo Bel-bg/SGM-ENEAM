@@ -33,10 +33,13 @@
             </main>
         @else
             @php
-                $pdfUrl = $memoire->fichier_pdf ? asset('storage/' . $memoire->fichier_pdf) : asset('prototype/docs/main.pdf');
-                $auteurNom = trim(($memoire->etudiant->prenom ?? $memoire->etudiant->user->prenom ?? '') . ' ' . ($memoire->etudiant->nom ?? $memoire->etudiant->name ?? $memoire->etudiant->user->name ?? 'Étudiant ENEAM'));
-                $filiereNom = $memoire->filiere->nom ?? 'Filière ENEAM';
-                $anneeNom = $memoire->anneeAcademique->libelle ?? $memoire->anneeAcademique->annee ?? $memoire->anneeAcademique->nom ?? '';
+                $pdfUrl = ($memoire->fichier_pdf || $memoire->fichier)
+                    ? route('catalogue.fichier', $memoire->id)
+                    : asset('prototype/docs/main.pdf');
+                $auteurNom = $memoire->nomAuteur();
+                $filiereNom = $memoire->nomFiliere();
+                $anneeNom = $memoire->libelleAnnee() ?? '';
+                $encadreurNom = $memoire->nomEncadreur();
             @endphp
 
             <main class="dt-layout">
@@ -61,8 +64,8 @@
 
                             <p class="dt-transfert">
                                 Soutenu par <strong>{{ $auteurNom }}</strong>
-                                @if($memoire->encadreur || $memoire->encadreur_nom)
-                                    • Sous la direction de <strong>{{ $memoire->encadreur ? trim(($memoire->encadreur->prenom ?? '') . ' ' . $memoire->encadreur->name) : $memoire->encadreur_nom }}</strong>
+                                @if($encadreurNom)
+                                    • Sous la direction de <strong>{{ $encadreurNom }}</strong>
                                 @endif
                             </p>
                         </div>
@@ -87,6 +90,13 @@
                         </div>
                     @endif
 
+                    @php
+                        $utilisateurActuel = Auth::user();
+                        $estEtudiant = $utilisateurActuel && $utilisateurActuel->hasRole('etudiant');
+                        $estAdministration = $utilisateurActuel && $utilisateurActuel->hasAnyRole(['admin', 'chef_departement', 'bibliothecaire']);
+                        $favoriActif = $estFavori ?? ($estEtudiant && $memoire->estFavoriPour($utilisateurActuel));
+                    @endphp
+
                     <!-- Actions : aucun téléchargement possible -->
                     <div class="dt-actions">
                         @auth
@@ -103,9 +113,51 @@
                             </a>
                         @endauth
 
-                        <button type="button" class="dt-outil-nu" aria-label="Enregistrer">
-                            <i class="bi bi-bookmark"></i>
-                        </button>
+                        @if($estEtudiant)
+                            <form method="POST" action="{{ route('etudiant.favoris.toggle', $memoire->id) }}" id="dt-favori-form" style="margin: 0; display: inline-flex; align-items: center; gap: 8px;">
+                                @csrf
+                                <button
+                                    type="submit"
+                                    id="dt-favori-btn"
+                                    aria-pressed="{{ $favoriActif ? 'true' : 'false' }}"
+                                    style="
+                                        display: inline-flex;
+                                        align-items: center;
+                                        gap: 6px;
+                                        padding: 9px 14px;
+                                        border-radius: 6px;
+                                        font-size: 13px;
+                                        font-weight: 600;
+                                        cursor: pointer;
+                                        border: 1px solid {{ $favoriActif ? '#2342ae' : '#cad4e0' }};
+                                        background: {{ $favoriActif ? '#eff6ff' : '#ffffff' }};
+                                        color: {{ $favoriActif ? '#2342ae' : '#3a4352' }};
+                                        transition: all 0.15s ease;
+                                    "
+                                >
+                                    <i id="dt-favori-icone" class="bi {{ $favoriActif ? 'bi-bookmark-fill' : 'bi-bookmark' }}"></i>
+                                    <span id="dt-favori-texte">{{ $favoriActif ? 'Dans mes favoris' : 'Ajouter aux favoris' }}</span>
+                                </button>
+
+                                <a
+                                    href="{{ route('etudiant.favoris') }}"
+                                    style="font-size: 12.5px; font-weight: 600; color: #2342ae; text-decoration: none;"
+                                >
+                                    Mes favoris
+                                </a>
+                            </form>
+                        @elseif(!$estAdministration)
+                            <a
+                                href="{{ route('etudiant.login') }}"
+                                class="dt-outil-nu"
+                                aria-label="Connectez-vous pour ajouter aux favoris"
+                                title="Connectez-vous en tant qu’étudiant pour ajouter aux favoris"
+                                style="display: inline-flex; align-items: center; justify-content: center; text-decoration: none;"
+                            >
+                                <i class="bi bi-bookmark"></i>
+                            </a>
+                        @endif
+
                         <button type="button" class="dt-outil-nu" aria-label="Partager" id="btn-partager">
                             <i class="bi bi-share"></i>
                         </button>
@@ -170,7 +222,9 @@
 
                     @forelse($suggestions ?? [] as $sug)
                         @php
-                            $sugPdf = $sug->fichier_pdf ? asset('storage/' . $sug->fichier_pdf) : asset('prototype/docs/main.pdf');
+                            $sugPdf = ($sug->fichier_pdf || $sug->fichier)
+                                ? route('catalogue.fichier', $sug->id)
+                                : asset('prototype/docs/main.pdf');
                         @endphp
                         <a href="{{ route('catalogue-details', $sug->id) }}" class="dt-suggestion">
                             <div class="dt-vignette">
@@ -178,7 +232,7 @@
                                 <canvas data-pdf="{{ $sugPdf }}"></canvas>
                             </div>
                             <div class="dt-sug-infos">
-                                <span>{{ $sug->filiere->nom ?? 'ENEAM' }}</span>
+                                <span>{{ $sug->nomFiliere() }}</span>
                                 <p class="dt-sug-titre">{{ $sug->titre }}</p>
                                 <span class="dt-sug-pages">Consulter</span>
                             </div>
@@ -398,6 +452,47 @@
                         x.fillRect(0, 22, 80, 3);
                     }
                 });
+
+                @if($estEtudiant)
+                    const favoriForm = document.getElementById("dt-favori-form");
+                    if (favoriForm) {
+                        favoriForm.addEventListener("submit", async (event) => {
+                            event.preventDefault();
+                            const btn = document.getElementById("dt-favori-btn");
+                            const icone = document.getElementById("dt-favori-icone");
+                            const texte = document.getElementById("dt-favori-texte");
+                            const csrf = favoriForm.querySelector('input[name="_token"]')?.value;
+                            if (! btn || ! icone || ! texte) return;
+
+                            btn.disabled = true;
+                            try {
+                                const response = await fetch(favoriForm.action, {
+                                    method: "POST",
+                                    headers: {
+                                        "Accept": "application/json",
+                                        "X-CSRF-TOKEN": csrf || "",
+                                    },
+                                });
+                                if (! response.ok) {
+                                    favoriForm.submit();
+                                    return;
+                                }
+                                const data = await response.json();
+                                const actif = Boolean(data.favori);
+                                btn.setAttribute("aria-pressed", actif ? "true" : "false");
+                                icone.className = "bi " + (actif ? "bi-bookmark-fill" : "bi-bookmark");
+                                texte.textContent = actif ? "Dans mes favoris" : "Ajouter aux favoris";
+                                btn.style.borderColor = actif ? "#2342ae" : "#cad4e0";
+                                btn.style.background = actif ? "#eff6ff" : "#ffffff";
+                                btn.style.color = actif ? "#2342ae" : "#3a4352";
+                            } catch (_) {
+                                favoriForm.submit();
+                            } finally {
+                                btn.disabled = false;
+                            }
+                        });
+                    }
+                @endif
 
                 init();
             </script>

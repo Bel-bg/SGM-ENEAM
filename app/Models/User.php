@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -60,13 +61,25 @@ class User extends Authenticatable
     // verifier un role précis : $user->hasRole('admin')
     public function hasRole(string $role): bool
     {
-        return $this->roles->contains('nom', $role);
+        return $this->hasAnyRole([$role]);
     }
 
     // verifier si l'utilisateur posède au moins un de roles passés
     public function hasAnyRole(array $roles): bool
     {
-        return $this->roles->whereIn('nom', $roles)->isNotEmpty();
+        $aliases = [
+            'bibliothecaire' => ['bibliothecaire', 'biblio'],
+            'biblio' => ['bibliothecaire', 'biblio'],
+            'chef_departement' => ['chef_departement', 'chef_dep'],
+            'chef_dep' => ['chef_departement', 'chef_dep'],
+        ];
+
+        $expanded = collect($roles)
+            ->flatMap(fn (string $role): array => $aliases[$role] ?? [$role])
+            ->unique()
+            ->all();
+
+        return $this->roles->whereIn('nom', $expanded)->isNotEmpty();
     }
 
     public function etudiant(): HasOne
@@ -77,5 +90,15 @@ class User extends Authenticatable
     public function filiere()
     {
         return $this->belongsTo(Filiere::class);
+    }
+
+    public function favoris(): HasMany
+    {
+        return $this->hasMany(Favori::class);
+    }
+
+    public function memoiresFavoris(): BelongsToMany
+    {
+        return $this->belongsToMany(Memoire::class, 'favoris')->withTimestamps();
     }
 }

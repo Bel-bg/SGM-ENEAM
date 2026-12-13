@@ -9,10 +9,13 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Throwable;
 
 class AdminInvitationController extends Controller
 {
@@ -82,15 +85,30 @@ class AdminInvitationController extends Controller
         $role = Role::firstOrCreate(['nom' => $request->role]);
         $token = Str::random(64);
 
-        $invite = User::create([
-            'email' => $email,
-            'filiere_id' => $request->role === 'chef_departement' ? $request->filiere_id : null,
-            'invitation_token' => $token,
-        ]);
+        try {
+            $invite = DB::transaction(function () use ($email, $request, $token, $role) {
+                $invite = User::create([
+                    'email' => $email,
+                    'filiere_id' => $request->role === 'chef_departement' ? $request->filiere_id : null,
+                    'invitation_token' => $token,
+                ]);
 
-        $invite->roles()->syncWithoutDetaching([$role->id]);
+                $invite->roles()->syncWithoutDetaching([$role->id]);
 
-        $this->envoyerMailInvitation($invite, $request->role, $token);
+                $this->envoyerMailInvitation($invite, $request->role, $token);
+
+                return $invite;
+            });
+        } catch (Throwable $exception) {
+            Log::error('Échec envoi mail d’invitation admin via SMTP.', [
+                'email' => $email,
+                'exception' => $exception->getMessage(),
+            ]);
+
+            return back()->withInput()->withErrors([
+                'email' => 'L’e-mail d’invitation n’a pas pu être envoyé via SMTP. Vérifiez la configuration mail puis réessayez.',
+            ]);
+        }
 
         return redirect()->route('admin.membres.index')
             ->with('status', 'Invitation envoyée avec succès à '.$invite->email.' !');
@@ -106,7 +124,19 @@ class AdminInvitationController extends Controller
         }
 
         $roleNom = $user->roles->first()?->nom ?? 'bibliothecaire';
-        $this->envoyerMailInvitation($user, $roleNom, $user->invitation_token);
+
+        try {
+            $this->envoyerMailInvitation($user, $roleNom, $user->invitation_token);
+        } catch (Throwable $exception) {
+            Log::error('Échec renvoi mail d’invitation admin via SMTP.', [
+                'email' => $user->email,
+                'exception' => $exception->getMessage(),
+            ]);
+
+            return back()->withErrors([
+                'email' => 'Impossible de renvoyer l’e-mail d’invitation via SMTP pour le moment.',
+            ]);
+        }
 
         return redirect()->route('admin.membres.index')
             ->with('status', 'L’e-mail d’invitation a été renvoyé à '.$user->email.'.');

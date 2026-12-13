@@ -1,0 +1,26 @@
+kind: wasmer.io/App.v0
+name: sgm-eneam
+owner: beldev
+package: .
+
+env:
+  APP_NAME: "SGM-ENEAM"
+  APP_ENV: "production"
+  APP_DEBUG: "false"
+  APP_KEY: "base64:ve0cvTKLHXF3NqRR+e9HJ6X7wvC0hZYbUtB+Z9iCq40="
+  APP_URL: "https://sgm-eneam.wasmer.app"
+  DB_CONNECTION: "mysql"
+  SESSION_DRIVER: "cookie"
+  CACHE_STORE: "array"
+  LOG_CHANNEL: "stderr"
+  MAIL_MAILER: "smtp"
+  MAIL_HOST: "smtp.gmail.com"
+  MAIL_PORT: "587"
+  MAIL_SCHEME: "smtp"
+  MAIL_ENCRYPTION: "tls"
+  MAIL_TIMEOUT: "15"
+  MAIL_USERNAME: "belmondefio@gmail.com"
+  MAIL_FROM_ADDRESS: "belmondefio@gmail.com"
+  MAIL_FROM_NAME: "SGM-ENEAM"
+  GEMINI_MODEL: "gemini-3.5-flash-lite"
+app_id: da_K6AIot5UkADM
