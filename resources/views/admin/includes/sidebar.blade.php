@@ -72,20 +72,14 @@
         </div>
 
 
-        <!-- Soutenances / Filières -->
-        <div class="admin-nav-accordeon">
-            <button type="button" class="admin-nav-lien" onclick="toggleAdminMenu(this)">
-                <span class="admin-nav-lien-gauche">
-                    <i class="bi bi-folder2-open nav-icone"></i>
-                    <span>Filières &amp; Années</span>
-                </span>
-                <i class="bi bi-chevron-down nav-chevron"></i>
-            </button>
-            <ul class="admin-sous-menu">
-                <li><a href="#" class="admin-sous-lien">Filières</a></li>
-                <li><a href="#" class="admin-sous-lien">Années académiques</a></li>
-            </ul>
-        </div>
+        <!-- Statistiques -->
+        <a href="{{ route('admin.statistiques') }}"
+           class="admin-nav-lien {{ request()->routeIs('admin.statistiques') ? 'est-actif' : '' }}">
+            <span class="admin-nav-lien-gauche">
+                <i class="bi bi-bar-chart-fill nav-icone"></i>
+                <span>Statistiques</span>
+            </span>
+        </a>
 
         <!-- Comptes (Ouvert par défaut ou sur les pages membres, identique à la maquette) -->
         <div class="admin-nav-accordeon {{ request()->routeIs('admin.membres.*') ? 'est-ouvert' : '' }}">

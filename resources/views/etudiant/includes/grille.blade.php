@@ -1,6 +1,8 @@
 @php
-    $etudiantId = Auth::user()->etudiant->id ?? Auth::id();
-    $dernierMemoire = \App\Models\Memoire::where('etudiant_id', $etudiantId)->latest()->first();
+    $etudiantId = Auth::user()->etudiant?->id;
+    $dernierMemoire = $etudiantId
+        ? \App\Models\Memoire::where('etudiant_id', $etudiantId)->latest()->first()
+        : null;
 
     $statutLibelle = match($dernierMemoire->statut ?? null) {
         'soumis'           => 'Statut : Soumis (en attente du département)',

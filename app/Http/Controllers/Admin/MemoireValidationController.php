@@ -134,7 +134,7 @@ return view('admin.memoires.a-valider', compact('memoires'));
         $estPublic = $memoire->statut === 'archive';
         $estPersonnel = $user?->hasAnyRole(['admin', 'chef_departement', 'bibliothecaire']) ?? false;
         $estProprietaire = $user && $memoire->etudiant_id !== null
-            && ($memoire->etudiant_id === ($user->etudiant->id ?? $user->id));
+            && ($memoire->etudiant_id === $user->etudiant?->id);
 
         abort_unless($estPublic || $estPersonnel || $estProprietaire, 403, 'Accès non autorisé à ce document.');
 
