@@ -12,6 +12,7 @@ use App\Services\Plagiarism\PlagiarismAnalyzer;
 use App\Services\Plagiarism\TextExtractor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
@@ -60,9 +61,16 @@ class MemoireController extends Controller
         ]);
 
         $user = Auth::user();
-        $etudiantId = $user->etudiant->id ?? $user->id;
+        $etudiantId = $user->etudiant?->id;
 
-        // Stockage sécurisé du PDF dans storage/app/public/memoires
+        // Sans fiche étudiant, le mémoire serait rattaché au compte utilisateur.
+        if ($etudiantId === null) {
+            return back()
+                ->withInput()
+                ->withErrors(['etudiant' => 'Votre fiche étudiant est introuvable. Contactez l’administration avant de déposer un mémoire.']);
+        }
+
+        // Stockage du PDF dans storage/app/public/memoires (servi par une route protégée)
         $file = $request->file('fichier_pdf');
         $nomFichier = time() . '_' . Str::slug(Str::limit($validated['titre'], 50)) . '.pdf';
         $cheminPdf = $file->storeAs('memoires', $nomFichier, 'public');
@@ -75,49 +83,9 @@ class MemoireController extends Controller
 
         $cheminAbsolu = Storage::disk('public')->path($cheminPdf);
 
-        // Détection et extraction exacte du résumé depuis les 10 premières pages via Gemini
-        try {
-            $texteDixPages = $this->extractor->extractFirstPages($cheminAbsolu, 10);
-            $resumeExtrait = $this->resumeExtractor->extract($texteDixPages);
-        } catch (Throwable $e) {
-            Storage::disk('public')->delete($cheminPdf);
-
-            return back()
-                ->withInput()
-                ->withErrors(['fichier_pdf' => $e->getMessage()]);
-        }
-
-        // Analyse anti-plagiat automatique contre les mémoires publics existants
-        $tauxPlagiat = 0;
-        try {
-            $texteSoumis = $this->extractor->extract($cheminAbsolu);
-
-            $references = Memoire::query()
-                ->whereNotNull('texte')
-                ->get()
-                ->map(fn (Memoire $m): array => [
-                    'id'      => $m->id,
-                    'titre'   => (string) $m->titre,
-                    'auteur'  => $m->auteur,
-                    'annee'   => $m->annee,
-                    'filiere' => $m->filiere,
-                    'text'    => (string) $m->texte,
-                ])
-                ->all();
-
-            if (!empty($references)) {
-                $analyse = $this->analyzer->analyze($references, $texteSoumis);
-                $tauxPlagiat = $analyse['global_score'] ?? $analyse['overall_score'] ?? $analyse['score'] ?? $analyse['percentage'] ?? 0;
-            }
-        } catch (Throwable $e) {
-            try {
-                report($e);
-            } catch (Throwable) {
-                // Ignore si le canal de log n'est pas accessible.
-            }
-        }
-
-        Memoire::create([
+        // Le mémoire est enregistré avant les analyses : un échec de Gemini ou de
+        // l'analyse anti-plagiat ne doit pas annuler un dépôt déjà reçu.
+        $memoire = Memoire::create([
             'etudiant_id'         => $etudiantId,
             'titre'               => $validated['titre'],
             'filiere_id'          => $validated['filiere_id'],
@@ -125,15 +93,99 @@ class MemoireController extends Controller
             'encadreur_id'        => $validated['encadreur_id'] ?? null,
             'encadreur_nom'       => $request->input('encadreur_nom'),
             'mots_cles'           => $validated['mots_cles'],
-            'resume'              => $resumeExtrait,
+            'resume'              => null,
             'fichier_pdf'         => $cheminPdf,
             'statut'              => 'soumis',
-            'taux_plagiat'        => $tauxPlagiat,
+            'taux_plagiat'        => 0,
         ]);
 
+        // Détection et extraction exacte du résumé depuis les 10 premières pages via Gemini
+        $resumeDetecte = $this->detecterResume($cheminAbsolu, $memoire);
+
+        // Analyse anti-plagiat automatique contre les mémoires publics existants
+        $this->analyserPlagiat($cheminAbsolu, $memoire);
+
+        $message = $resumeDetecte
+            ? 'Votre mémoire a été déposé avec succès (résumé détecté automatiquement) et transmis pour validation.'
+            : 'Votre mémoire a été déposé et transmis pour validation. Le résumé n’a pas pu être détecté automatiquement : l’administration le complétera.';
 
         return redirect()
             ->route('etudiant.dashboard')
-            ->with('status', 'Votre mémoire a été déposé avec succès (résumé détecté automatiquement) et transmis pour validation.');
+            ->with('status', $message);
+    }
+
+    /**
+     * Détecte le résumé dans les 10 premières pages et l'enregistre sur le mémoire.
+     * En cas d'échec, le mémoire reste déposé et l'erreur est journalisée.
+     */
+    private function detecterResume(string $cheminAbsolu, Memoire $memoire): bool
+    {
+        try {
+            $texteDixPages = $this->extractor->extractFirstPages($cheminAbsolu, 10);
+            $resumeExtrait = $this->resumeExtractor->extract($texteDixPages);
+        } catch (Throwable $e) {
+            Log::warning('Résumé non détecté au dépôt d’un mémoire.', [
+                'memoire_id' => $memoire->id,
+                'exception'  => $e->getMessage(),
+            ]);
+
+            return false;
+        }
+
+        $memoire->update(['resume' => $resumeExtrait]);
+
+        return true;
+    }
+
+    /**
+     * Compare le mémoire déposé au corpus, par lots, pour borner la mémoire vive.
+     * Le taux retenu est le score le plus élevé trouvé dans les lots.
+     */
+    private function analyserPlagiat(string $cheminAbsolu, Memoire $memoire): void
+    {
+        try {
+            $texteSoumis = $this->extractor->extract($cheminAbsolu);
+        } catch (Throwable $e) {
+            Log::warning('Analyse anti-plagiat impossible : texte du PDF illisible.', [
+                'memoire_id' => $memoire->id,
+                'exception'  => $e->getMessage(),
+            ]);
+
+            return;
+        }
+
+        $tauxPlagiat = 0.0;
+        $corpusLu = false;
+
+        Memoire::query()
+            ->whereNotNull('texte')
+            ->select(['id', 'titre', 'auteur', 'annee', 'filiere', 'texte'])
+            ->chunkById(25, function ($memoires) use ($texteSoumis, &$tauxPlagiat, &$corpusLu): void {
+                $references = $memoires
+                    ->map(fn (Memoire $m): array => [
+                        'id'      => $m->id,
+                        'titre'   => (string) $m->titre,
+                        'auteur'  => $m->auteur,
+                        'annee'   => $m->annee,
+                        'filiere' => $m->filiere,
+                        'text'    => (string) $m->texte,
+                    ])
+                    ->all();
+
+                try {
+                    $analyse = $this->analyzer->analyze($references, $texteSoumis);
+                } catch (Throwable) {
+                    return;
+                }
+
+                $corpusLu = true;
+                $tauxPlagiat = max($tauxPlagiat, (float) ($analyse['global_score'] ?? 0));
+            });
+
+        if (! $corpusLu) {
+            return;
+        }
+
+        $memoire->update(['taux_plagiat' => $tauxPlagiat]);
     }
 }

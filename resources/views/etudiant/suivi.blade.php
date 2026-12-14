@@ -46,14 +46,7 @@
             </div>
 
             @php
-                $user = Auth::user();
-                $etudiantId = $user->etudiant->id ?? $user->id;
-                $listeMemoires = isset($memoires)
-                    ? $memoires
-                    : \App\Models\Memoire::with(['filiere', 'anneeAcademique', 'encadreur'])
-                        ->where('etudiant_id', $etudiantId)
-                        ->latest()
-                        ->get();
+                $listeMemoires = $memoires ?? collect();
             @endphp
 
             @if($listeMemoires->isEmpty())
@@ -217,7 +210,7 @@
                                 <div style="display: flex; gap: 10px; align-items: center;">
                                     @if($memoire->fichier_pdf)
                                         <a
-                                            href="{{ asset('storage/' . $memoire->fichier_pdf) }}"
+                                            href="{{ route('catalogue.fichier', $memoire) }}"
                                             target="_blank"
                                             style="
                                                 padding: 8px 14px;

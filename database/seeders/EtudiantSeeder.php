@@ -51,10 +51,18 @@ class EtudiantSeeder extends Seeder
                 'niveau' => 'Master 2',
                 'annee_scolaire' => '2026-2027',
             ],
+            [
+                'matricule' => '11171325',
+                'name' => 'EGBO',
+                'prenom' => 'Bienderan',
+                'email' => 'bienderaneb@gmail.com',
+                'filiere' => 'Informatique de Gestion',
+                'niveau' => 'Master 2',
+                'annee_scolaire' => '2026-2027',
+            ],
         ];
 
         foreach ($etudiants as $data) {
-            // 1. Création ou mise à jour du compte User
             $user = User::updateOrCreate(
                 ['email' => $data['email']],
                 [
@@ -63,11 +71,9 @@ class EtudiantSeeder extends Seeder
                     'password' => null,
                 ]
             );
-
-            // 2. Attribution du rôle 'etudiant' sans doublon
+            
             $user->roles()->syncWithoutDetaching([$roleEtudiant->id]);
 
-            // 3. Création ou mise à jour du profil académique Etudiant
             Etudiant::updateOrCreate(
                 ['matricule' => $data['matricule']],
                 [

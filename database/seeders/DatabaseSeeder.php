@@ -21,6 +21,8 @@ class DatabaseSeeder extends Seeder
             FiliereSeeder::class,
             AdminSeeder::class,
             UserSeeder::class,
+            BibliothecaireSeeder::class,
+            ChefDepartementSeeder::class,
             EtudiantSeeder::class,
             MemoireSeeder::class,
         ]);

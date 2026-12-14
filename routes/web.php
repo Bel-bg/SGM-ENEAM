@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AdminInvitationController;
 use App\Http\Controllers\Admin\ArchiveImportController;
 use App\Http\Controllers\Admin\MemoireController as AdminMemoireController;
 use App\Http\Controllers\Admin\MemoireValidationController;
+use App\Http\Controllers\Admin\StatistiqueController;
 use App\Http\Controllers\Auth\EtudiantAuthController;
 use App\Http\Controllers\Etudiant\FavoriController;
 use App\Http\Controllers\Etudiant\MemoireController;
@@ -179,8 +180,14 @@ Route::middleware('auth')->group(function () {
         })->name('memoires.store');
 
         Route::get('/suivi', function () {
-            abort_unless(Auth::user()->hasRole('etudiant'), 403, 'Accès réservé aux étudiants.');
-            return view('etudiant.suivi');
+            $user = Auth::user();
+            abort_unless($user->hasRole('etudiant'), 403, 'Accès réservé aux étudiants.');
+
+            $memoires = $user->etudiant
+                ? $user->etudiant->memoires()->with(['filiere', 'anneeAcademique', 'encadreur'])->latest()->get()
+                : collect();
+
+            return view('etudiant.suivi', compact('memoires'));
         })->name('suivi');
 
         Route::get('/favoris', [FavoriController::class, 'index'])->name('favoris');
@@ -220,6 +227,9 @@ Route::post('/analyser-memoire/{memoire}', [PlagiarismController::class, 'analyz
         Route::patch('/memoires/{memoire}/publier', [MemoireValidationController::class, 'publierBibliothecaire'])->name('memoires.publier');
         Route::get('/memoires/archives', [MemoireValidationController::class, 'archives'])->name('memoires.archives');
         Route::get('/memoires/{memoire}/fichier', [MemoireValidationController::class, 'fichier'])->name('memoires.fichier');
+
+        // Statistiques des mémoires (Bibliothécaire, Chef de département, Admin)
+        Route::get('/statistiques', [StatistiqueController::class, 'index'])->name('statistiques');
 
         // Importation d'anciens mémoires dans le catalogue (Bibliothécaire / Admin)
         Route::prefix('archives')->name('archives.')->group(function () {
@@ -270,4 +280,9 @@ Route::get('/accueil', function () {
 
 require __DIR__.'/auth.php';
 require __DIR__.'/accueil.php';
-require __DIR__.'/bibliothecaire.php';
+
+// Le module /bibliothecaire n'est plus chargé : c'était une implémentation
+// parallèle incomplète (middleware et service absents, colonnes inexistantes).
+// Le circuit de validation et la numérisation passent par /administration.
+// Fichiers conservés pour référence : routes/bibliothecaire.php et
+// app/Http/Controllers/Bibliothecaire/.
