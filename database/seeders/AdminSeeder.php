@@ -11,13 +11,12 @@ class AdminSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Création des 4 rôles du système s'ils n'existent pas encore
+        
         $roleAdmin = Role::firstOrCreate(['nom' => 'admin']);
         Role::firstOrCreate(['nom' => 'chef_departement']);
         Role::firstOrCreate(['nom' => 'bibliothecaire']);
         Role::firstOrCreate(['nom' => 'etudiant']);
 
-        // 2. Création ou mise à jour du compte Administrateur principal
         $admin = User::updateOrCreate(
             ['email' => 'sgm@eneam.uac.bj'],
             [
@@ -29,7 +28,7 @@ class AdminSeeder extends Seeder
             ]
         );
 
-        // 3. Attribution du rôle 'admin' sans doublon
+        
         $admin->roles()->syncWithoutDetaching([$roleAdmin->id]);
     }
 }

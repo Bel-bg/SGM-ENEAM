@@ -11,10 +11,10 @@ class BibliothecaireSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Création du rôle Bibliothécaire s'il n'existe pas encore
+        
         $roleBibliothecaire = Role::firstOrCreate(['nom' => 'bibliothecaire']);
 
-        // 2. Création ou mise à jour du compte Bibliothécaire
+        
         $bibliothecaire = User::updateOrCreate(
             ['email' => 'biblio@eneam.bj'],
             [
