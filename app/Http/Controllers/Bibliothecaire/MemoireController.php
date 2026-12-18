@@ -89,7 +89,7 @@ class MemoireController extends Controller
     {
         $data = $request->validate([
             'filiere_id' => ['required', 'integer', Rule::exists('filieres', 'id')],
-            'annee_academique_id' => ['nullable', 'integer', Rule::exists('annees_academiques', 'id')],
+            'annee_academique_id' => ['nullable', 'integer', Rule::exists('annee_academiques', 'id')],
             'fichier' => ['required', 'file', 'mimes:pdf', 'max:20480'],
         ], [
             'fichier.mimes' => 'Le mémoire numérisé doit être au format PDF.',
@@ -153,7 +153,7 @@ class MemoireController extends Controller
             'titre' => ['sometimes', 'required', 'string', 'max:300'],
             'auteur' => ['sometimes', 'required', 'string', 'max:255'],
             'filiere_id' => ['sometimes', 'required', 'integer', Rule::exists('filieres', 'id')],
-            'annee_academique_id' => ['sometimes', 'nullable', 'integer', Rule::exists('annees_academiques', 'id')],
+            'annee_academique_id' => ['sometimes', 'nullable', 'integer', Rule::exists('annee_academiques', 'id')],
             'resume' => ['sometimes', 'nullable', 'string', 'max:4000'],
             'mots_cles' => ['sometimes', 'nullable', 'string', 'max:200'],
             'encadreur' => ['sometimes', 'nullable', 'string', 'max:150'],
@@ -244,7 +244,7 @@ class MemoireController extends Controller
             'titre' => ['required', 'string', 'max:300'],
             'auteur' => ['required', 'string', 'max:255'],
             'filiere_id' => ['required', 'integer', Rule::exists('filieres', 'id')],
-            'annee_academique_id' => ['nullable', 'integer', Rule::exists('annees_academiques', 'id')],
+            'annee_academique_id' => ['nullable', 'integer', Rule::exists('annee_academiques', 'id')],
             'resume' => ['nullable', 'string', 'max:4000'],
             'mots_cles' => ['nullable', 'string', 'max:200'],
             'encadreur' => ['nullable', 'string', 'max:150'],

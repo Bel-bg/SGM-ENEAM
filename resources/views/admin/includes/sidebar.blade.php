@@ -72,6 +72,33 @@
         </div>
 
 
+        @if(Auth::user()->hasRole('admin'))
+            <!-- Référentiel : filières et années académiques -->
+            <div class="admin-nav-accordeon {{ request()->routeIs('admin.filieres.*', 'admin.annees.*') ? 'est-ouvert' : '' }}">
+                <button type="button" class="admin-nav-lien" onclick="toggleAdminMenu(this)">
+                    <span class="admin-nav-lien-gauche">
+                        <i class="bi bi-diagram-3-fill nav-icone"></i>
+                        <span>Filières & Années</span>
+                    </span>
+                    <i class="bi bi-chevron-down nav-chevron"></i>
+                </button>
+                <ul class="admin-sous-menu">
+                    <li>
+                        <a href="{{ route('admin.filieres.index') }}"
+                           class="admin-sous-lien {{ request()->routeIs('admin.filieres.*') ? 'est-actif' : '' }}">
+                            Filières
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('admin.annees.index') }}"
+                           class="admin-sous-lien {{ request()->routeIs('admin.annees.*') ? 'est-actif' : '' }}">
+                            Années académiques
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        @endif
+
         <!-- Statistiques -->
         <a href="{{ route('admin.statistiques') }}"
            class="admin-nav-lien {{ request()->routeIs('admin.statistiques') ? 'est-actif' : '' }}">

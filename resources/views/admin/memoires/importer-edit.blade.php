@@ -83,16 +83,15 @@
                 </div>
 
                 <div>
-                    <label for="edit-annee" class="connexion-label">Année de soutenance <span style="color: #dc2626;">*</span></label>
-                    <input
-                        type="text"
-                        id="edit-annee"
-                        name="annee"
-                        value="{{ old('annee', $memoire->annee) }}"
-                        maxlength="20"
-                        class="connexion-input"
-                        required
-                    >
+                    <label for="edit-annee" class="connexion-label">Année scolaire</label>
+                    <select id="edit-annee" name="annee_academique_id" class="connexion-input">
+                        <option value="">-- Conserver l’année actuelle ({{ $memoire->libelleAnnee() ?? 'non renseignée' }}) --</option>
+                        @foreach ($annees as $annee)
+                            <option value="{{ $annee->id }}" {{ (string) old('annee_academique_id', $memoire->annee_academique_id) === (string) $annee->id ? 'selected' : '' }}>
+                                {{ $annee->libelle }}
+                            </option>
+                        @endforeach
+                    </select>
                 </div>
 
                 <div>
@@ -260,7 +259,7 @@
                             titre: document.getElementById('edit-titre').value.trim(),
                             auteur: document.getElementById('edit-auteur').value.trim(),
                             filiere_id: Number(document.getElementById('edit-filiere').value),
-                            annee: document.getElementById('edit-annee').value.trim(),
+                            annee_academique_id: document.getElementById('edit-annee').value ? Number(document.getElementById('edit-annee').value) : null,
                             encadreur_nom: document.getElementById('edit-encadreur').value.trim() || null,
                             mots_cles: document.getElementById('edit-mots-cles').value.trim() || null,
                             resume: document.getElementById('edit-resume').value.trim() || null,

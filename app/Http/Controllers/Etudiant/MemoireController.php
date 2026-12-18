@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Throwable;
 
 class MemoireController extends Controller
@@ -47,9 +48,9 @@ class MemoireController extends Controller
     {
         $validated = $request->validate([
             'titre'               => ['required', 'string', 'max:255'],
-            'filiere_id'          => ['required', 'integer'],
-            'annee_academique_id' => ['required', 'integer'],
-            'encadreur_id'        => ['nullable', 'integer'],
+            'filiere_id'          => ['required', 'integer', Rule::exists('filieres', 'id')],
+            'annee_academique_id' => ['required', 'integer', Rule::exists('annee_academiques', 'id')],
+            'encadreur_id'        => ['nullable', 'integer', Rule::exists('users', 'id')],
             'mots_cles'           => ['required', 'string', 'max:255'],
             'fichier_pdf'         => ['required', 'file', 'mimes:pdf', 'max:20480'], // 20 Mo max
             'certifie_original'   => ['accepted'],

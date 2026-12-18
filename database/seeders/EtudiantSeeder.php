@@ -84,5 +84,19 @@ class EtudiantSeeder extends Seeder
                 ]
             );
         }
+
+        // Fiche de l'étudiant de démonstration (compte créé par UserSeeder)
+        $demo = User::where('email', 'etudiant@eneam.bj')->first();
+        if ($demo) {
+            Etudiant::updateOrCreate(
+                ['matricule' => 'ETU-2026-001'],
+                [
+                    'user_id' => $demo->id,
+                    'filiere' => 'Informatique de Gestion',
+                    'niveau' => 'Licence 3',
+                    'annee_scolaire' => '2026-2027',
+                ]
+            );
+        }
     }
 }

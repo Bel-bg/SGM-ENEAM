@@ -2,7 +2,7 @@
 
 @section('title', 'Importer un ancien mémoire | [SGM]-ENEAM')
 @section('page-title', 'Importer un ancien mémoire')
-@section('page-subtitle', 'Ajoutez d’anciens mémoires numérisés directement dans le catalogue public et dans la base anti-plagiat.')
+@section('page-subtitle', 'Déposez le PDF : l’IA détecte automatiquement le résumé, le thème, les auteurs, les mots-clés et l’encadreur. Vérifiez, choisissez l’année scolaire puis publiez.')
 
 @section('page-actions')
     <a
@@ -58,7 +58,6 @@
         </div>
     @endif
 
-    <!-- Alerte de succès AJAX après import -->
     <div id="archive-succes-box" hidden style="margin-bottom: 18px; padding: 14px 16px; background: #f0fdf4; border-left: 4px solid #16a34a; border-radius: var(--rayon, 6px); color: #14532d; font-size: 13.5px;">
         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
             <div style="display: flex; align-items: center; gap: 8px;">
@@ -72,104 +71,21 @@
         <p id="archive-succes-resume" hidden style="margin: 8px 0 0; font-size: 12.5px; color: #166534; line-height: 1.45;"></p>
     </div>
 
-    <!-- Formulaire d'importation -->
     <div class="admin-carte" style="margin-bottom: 28px;">
         <div style="margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--bordure-bandeau, #e9ecf7);">
             <h2 style="font-size: 17px; font-weight: 700; color: var(--texte-titre, #242d3a); margin: 0;">
                 Nouvel ancien mémoire à publier
             </h2>
             <p style="font-size: 13px; color: var(--texte-discret, #64738a); margin: 4px 0 0;">
-                1. Renseignez les informations du mémoire • 2. Déposez le PDF dans la zone dédiée pour extraire son résumé via Gemini • 3. Lisez le résumé détecté et publiez au catalogue.
+                1. Déposez le PDF • 2. L’IA détecte le résumé, le thème, les auteurs, les mots-clés et l’encadreur • 3. Choisissez l’année scolaire, vérifiez et publiez au catalogue.
             </p>
         </div>
 
         <form id="archive-import-form" method="POST" action="{{ route('admin.archives.store') }}" enctype="multipart/form-data">
             @csrf
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 20px;">
-                <div style="grid-column: 1 / -1;">
-                    <label for="archive-titre" class="connexion-label">Titre du mémoire <span style="color: #dc2626;">*</span></label>
-                    <input
-                        type="text"
-                        id="archive-titre"
-                        name="titre"
-                        value="{{ old('titre') }}"
-                        maxlength="255"
-                        class="connexion-input"
-                        placeholder="Ex. : Conception d’un système d’archivage numérique à l’ENEAM"
-                        required
-                    >
-                </div>
-
-                <div>
-                    <label for="archive-auteur" class="connexion-label">Auteur(s) / Ancien étudiant <span style="color: #dc2626;">*</span></label>
-                    <input
-                        type="text"
-                        id="archive-auteur"
-                        name="auteur"
-                        value="{{ old('auteur') }}"
-                        maxlength="255"
-                        class="connexion-input"
-                        placeholder="Ex. : KOUAGOU Brice"
-                        required
-                    >
-                </div>
-
-                <div>
-                    <label for="archive-filiere" class="connexion-label">Filière <span style="color: #dc2626;">*</span></label>
-                    <select id="archive-filiere" name="filiere_id" class="connexion-input" required>
-                        <option value="">-- Sélectionner une filière --</option>
-                        @foreach ($filieres as $filiere)
-                            <option value="{{ $filiere->id }}" {{ (string) old('filiere_id') === (string) $filiere->id ? 'selected' : '' }}>
-                                {{ $filiere->nom }}@if($filiere->code) ({{ $filiere->code }})@endif
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div>
-                    <label for="archive-annee" class="connexion-label">Année de soutenance <span style="color: #dc2626;">*</span></label>
-                    <input
-                        type="text"
-                        id="archive-annee"
-                        name="annee"
-                        value="{{ old('annee') }}"
-                        maxlength="20"
-                        class="connexion-input"
-                        placeholder="Ex. : 2021 ou 2020-2021"
-                        required
-                    >
-                </div>
-
-                <div>
-                    <label for="archive-encadreur" class="connexion-label">Encadreur / Maître de mémoire</label>
-                    <input
-                        type="text"
-                        id="archive-encadreur"
-                        name="encadreur_nom"
-                        value="{{ old('encadreur_nom') }}"
-                        maxlength="255"
-                        class="connexion-input"
-                        placeholder="Ex. : Dr. Maurice Comlan"
-                    >
-                </div>
-
-                <div style="grid-column: 1 / -1;">
-                    <label for="archive-mots-cles" class="connexion-label">Mots-clés</label>
-                    <input
-                        type="text"
-                        id="archive-mots-cles"
-                        name="mots_cles"
-                        value="{{ old('mots_cles') }}"
-                        maxlength="255"
-                        class="connexion-input"
-                        placeholder="Ex. : archivage, gestion documentaire, Laravel"
-                    >
-                </div>
-            </div>
-
-            <!-- Étape 2 : Dropzone PDF -> Envoi immédiat & extraction du résumé par Gemini -->
-            <div style="margin-bottom: 20px;">
+            <!-- Étape 1 : Dropzone PDF -->
+            <div style="margin-bottom: 22px;">
                 <label class="connexion-label">
                     Document PDF du mémoire (max 60 Mo) <span style="color: #dc2626;">*</span>
                 </label>
@@ -203,7 +119,7 @@
                             Glissez-déposez le PDF ici ou <span style="color: var(--bleu, #2342ae); text-decoration: underline;">cliquez pour parcourir</span>
                         </p>
                         <p style="margin: 0; font-size: 12.5px; color: var(--texte-discret, #64738a);">
-                            Dès l’import du fichier, les 10 premières pages sont analysées par Gemini pour extraire et afficher le résumé avant publication.
+                            Dès l’envoi du fichier, les 10 premières pages sont analysées par l’IA pour détecter toutes les informations du mémoire.
                         </p>
                     </div>
 
@@ -230,7 +146,86 @@
                 </div>
             </div>
 
-            <!-- Étape 3 : Prévisualisation et vérification du résumé détecté -->
+            <!-- Étape 2 : Informations détectées par l'IA, à vérifier -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 20px;">
+                <div style="grid-column: 1 / -1;">
+                    <label for="archive-titre" class="connexion-label">Titre du mémoire <span style="color: #dc2626;">*</span></label>
+                    <input
+                        type="text"
+                        id="archive-titre"
+                        name="titre"
+                        value="{{ old('titre') }}"
+                        maxlength="255"
+                        class="connexion-input"
+                        placeholder="Détecté automatiquement après l’envoi du PDF"
+                    >
+                </div>
+
+                <div>
+                    <label for="archive-auteur" class="connexion-label">Auteur(s) / Ancien étudiant <span style="color: #dc2626;">*</span></label>
+                    <input
+                        type="text"
+                        id="archive-auteur"
+                        name="auteur"
+                        value="{{ old('auteur') }}"
+                        maxlength="255"
+                        class="connexion-input"
+                        placeholder="Détecté automatiquement après l’envoi du PDF"
+                    >
+                </div>
+
+                <div>
+                    <label for="archive-filiere" class="connexion-label">Filière <span style="color: #dc2626;">*</span></label>
+                    <select id="archive-filiere" name="filiere_id" class="connexion-input">
+                        <option value="">-- Sélectionner une filière --</option>
+                        @foreach ($filieres as $filiere)
+                            <option value="{{ $filiere->id }}" {{ (string) old('filiere_id') === (string) $filiere->id ? 'selected' : '' }}>
+                                {{ $filiere->nom }}@if($filiere->code) ({{ $filiere->code }})@endif
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="archive-annee-academique" class="connexion-label">Année scolaire <span style="color: #dc2626;">*</span></label>
+                    <select id="archive-annee-academique" name="annee_academique_id" class="connexion-input">
+                        <option value="">-- Choisir l’année scolaire --</option>
+                        @foreach ($annees as $annee)
+                            <option value="{{ $annee->id }}" {{ (string) old('annee_academique_id') === (string) $annee->id ? 'selected' : '' }}>
+                                {{ $annee->libelle }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="archive-encadreur" class="connexion-label">Encadreur / Maître de mémoire</label>
+                    <input
+                        type="text"
+                        id="archive-encadreur"
+                        name="encadreur_nom"
+                        value="{{ old('encadreur_nom') }}"
+                        maxlength="255"
+                        class="connexion-input"
+                        placeholder="Détecté automatiquement après l’envoi du PDF"
+                    >
+                </div>
+
+                <div style="grid-column: 1 / -1;">
+                    <label for="archive-mots-cles" class="connexion-label">Mots-clés</label>
+                    <input
+                        type="text"
+                        id="archive-mots-cles"
+                        name="mots_cles"
+                        value="{{ old('mots_cles') }}"
+                        maxlength="255"
+                        class="connexion-input"
+                        placeholder="Détectés automatiquement après l’envoi du PDF"
+                    >
+                </div>
+            </div>
+
+            <!-- Étape 3 : Résumé détecté -->
             <div id="archive-resume-panel" hidden style="margin-bottom: 20px; background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid #16a34a; border-radius: var(--rayon, 6px); padding: 16px;">
                 <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
                     <label for="archive-resume" style="font-size: 14px; font-weight: 700; color: #14532d; margin: 0; display: flex; align-items: center; gap: 6px;">
@@ -251,7 +246,7 @@
                     style="background: #ffffff; line-height: 1.55; resize: vertical;"
                 >{{ old('resume') }}</textarea>
                 <p style="margin: 6px 0 0; font-size: 12px; color: var(--texte-discret, #64738a);">
-                    Lisez attentivement ce résumé. S’il est conforme, cliquez sur « Publier au catalogue » ci-dessous.
+                    Vérifiez les informations détectées, choisissez l’année scolaire, puis cliquez sur « Publier au catalogue ».
                 </p>
             </div>
 
@@ -267,7 +262,6 @@
         </form>
     </div>
 
-    <!-- Liste des anciens mémoires déjà importés -->
     <div class="admin-carte" style="overflow-x: auto;">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
             <h2 style="font-size: 16px; font-weight: 700; margin: 0; color: var(--texte-titre, #242d3a);">
@@ -405,6 +399,13 @@
             const resumePanel = document.getElementById('archive-resume-panel');
             const resumeField = document.getElementById('archive-resume');
 
+            const champTitre = document.getElementById('archive-titre');
+            const champAuteur = document.getElementById('archive-auteur');
+            const champFiliere = document.getElementById('archive-filiere');
+            const champAnnee = document.getElementById('archive-annee-academique');
+            const champEncadreur = document.getElementById('archive-encadreur');
+            const champMotsCles = document.getElementById('archive-mots-cles');
+
             const chunkSize = 1024 * 1024;
             const maxFileSize = 60 * 1024 * 1024;
             let busy = false;
@@ -512,6 +513,12 @@
                 return { uploadId, total };
             };
 
+            const remplirChamp = (champ, valeur) => {
+                if (champ && typeof valeur === 'string' && valeur.trim() !== '') {
+                    champ.value = valeur.trim();
+                }
+            };
+
             const processDroppedFile = async (file) => {
                 if (busy || ! file) return;
 
@@ -547,7 +554,7 @@
 
                 try {
                     const upload = await uploadFile(file);
-                    setStatus('Analyse des 10 premières pages et extraction du résumé via Gemini...');
+                    setStatus('Analyse des 10 premières pages par l’IA : résumé, thème, auteurs, mots-clés, encadreur...');
 
                     const analyzeResponse = await fetch(config.analyzeUrl, {
                         method: 'POST',
@@ -571,14 +578,26 @@
                         uploadId: analyzeData.upload_id,
                         total: analyzeData.total,
                     };
+
+                    remplirChamp(champTitre, analyzeData.titre);
+                    remplirChamp(champAuteur, analyzeData.auteur);
+                    remplirChamp(champEncadreur, analyzeData.encadreur_nom);
+                    remplirChamp(champMotsCles, analyzeData.mots_cles);
+                    if (analyzeData.filiere_id) {
+                        champFiliere.value = String(analyzeData.filiere_id);
+                    }
+                    if (analyzeData.annee_academique_id) {
+                        champAnnee.value = String(analyzeData.annee_academique_id);
+                    }
+
                     resumeField.value = analyzeData.resume || '';
                     resumePanel.hidden = false;
-                    setStatus('Résumé extrait. Lisez-le ci-dessus puis cliquez sur « Publier au catalogue ».');
+                    setStatus('Informations détectées. Choisissez l’année scolaire, vérifiez tout puis cliquez sur « Publier au catalogue ».');
                     resumePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                 } catch (error) {
                     resetFileSelection();
                     setStatus('');
-                    showError(error.message || 'Impossible d’extraire le résumé de ce PDF.');
+                    showError(error.message || 'Impossible d’analyser ce PDF.');
                 } finally {
                     setBusy(false);
                 }
@@ -640,21 +659,21 @@
                 successBox.hidden = true;
                 successResume.hidden = true;
 
-                const titre = document.getElementById('archive-titre').value.trim();
-                const auteur = document.getElementById('archive-auteur').value.trim();
-                const filiereId = document.getElementById('archive-filiere').value;
-                const annee = document.getElementById('archive-annee').value.trim();
-                const encadreurNom = document.getElementById('archive-encadreur').value.trim();
-                const motsCles = document.getElementById('archive-mots-cles').value.trim();
+                const titre = champTitre.value.trim();
+                const auteur = champAuteur.value.trim();
+                const filiereId = champFiliere.value;
+                const anneeAcademiqueId = champAnnee.value;
+                const encadreurNom = champEncadreur.value.trim();
+                const motsCles = champMotsCles.value.trim();
                 const resume = resumeField.value.trim();
 
-                if (! titre || ! auteur || ! filiereId || ! annee) {
-                    showError('Veuillez renseigner le titre, l’auteur, la filière et l’année de soutenance.');
+                if (! titre || ! auteur || ! filiereId || ! anneeAcademiqueId) {
+                    showError('Veuillez renseigner le titre, l’auteur, la filière et choisir l’année scolaire.');
                     return;
                 }
 
                 if (! analyzedUpload) {
-                    showError('Veuillez d’abord déposer le PDF dans la dropzone afin de détecter et vérifier le résumé.');
+                    showError('Veuillez d’abord déposer le PDF afin de détecter et vérifier les informations du mémoire.');
                     return;
                 }
 
@@ -680,7 +699,7 @@
                             titre,
                             auteur,
                             filiere_id: Number(filiereId),
-                            annee,
+                            annee_academique_id: Number(anneeAcademiqueId),
                             encadreur_nom: encadreurNom || null,
                             mots_cles: motsCles || null,
                             resume,

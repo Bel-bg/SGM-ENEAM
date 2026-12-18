@@ -6,6 +6,7 @@ use App\Models\Filiere;
 use App\Models\Memoire;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Memoire\GeminiMemoireExtractor;
 use App\Services\Memoire\GeminiResumeExtractor;
 use App\Services\Plagiarism\TextExtractor;
 use Illuminate\Http\UploadedFile;
@@ -124,10 +125,18 @@ test('the librarian can import an old thesis via chunked upload with gemini resu
             ->andReturn('Contenu textuel complet de l’ancien mémoire pour la base anti-plagiat.');
     });
 
-    $this->mock(GeminiResumeExtractor::class, function ($mock) use ($exactResume) {
+    $this->mock(GeminiMemoireExtractor::class, function ($mock) use ($exactResume) {
         $mock->shouldReceive('extract')
             ->once()
-            ->andReturn($exactResume);
+            ->andReturn([
+                'titre' => 'Système d’information hospitalier au Bénin',
+                'auteur' => 'KPADONOU Clarisse',
+                'mots_cles' => 'SIH, santé, numérique',
+                'encadreur_nom' => 'Dr. Maurice Comlan',
+                'annee' => '2019',
+                'filiere' => 'Informatique de Gestion',
+                'resume' => $exactResume,
+            ]);
     });
 
     $this->actingAs($biblio)->post(route('admin.archives.upload'), [

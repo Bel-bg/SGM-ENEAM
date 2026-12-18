@@ -254,6 +254,21 @@ Route::post('/analyser-memoire/{memoire}', [PlagiarismController::class, 'analyz
             Route::delete('/{memoire}', [AdminMemoireController::class, 'destroy'])->name('destroy');
         });
 
+        // Référentiel : filières et années académiques (Admin)
+        Route::prefix('filieres')->name('filieres.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\FiliereController::class, 'index'])->name('index');
+            Route::post('/', [\App\Http\Controllers\Admin\FiliereController::class, 'store'])->name('store');
+            Route::patch('/{filiere}', [\App\Http\Controllers\Admin\FiliereController::class, 'update'])->name('update');
+            Route::delete('/{filiere}', [\App\Http\Controllers\Admin\FiliereController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::prefix('annees-academiques')->name('annees.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\AnneeAcademiqueController::class, 'index'])->name('index');
+            Route::post('/', [\App\Http\Controllers\Admin\AnneeAcademiqueController::class, 'store'])->name('store');
+            Route::patch('/{annee}', [\App\Http\Controllers\Admin\AnneeAcademiqueController::class, 'update'])->name('update');
+            Route::delete('/{annee}', [\App\Http\Controllers\Admin\AnneeAcademiqueController::class, 'destroy'])->name('destroy');
+        });
+
         // Gestion des membres & invitations
         Route::get('/membres', [AdminInvitationController::class, 'index'])->name('membres.index');
         Route::post('/membres/inviter', [AdminInvitationController::class, 'store'])->name('membres.store');

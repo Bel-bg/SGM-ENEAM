@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
 
         $this->call([
             FiliereSeeder::class,
+            AnneeAcademiqueSeeder::class,
             AdminSeeder::class,
             UserSeeder::class,
             BibliothecaireSeeder::class,

@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AnneeAcademique;
 use App\Models\Filiere;
 use App\Models\Memoire;
+use App\Services\Memoire\GeminiMemoireExtractor;
 use App\Services\Memoire\GeminiResumeExtractor;
 use App\Services\Plagiarism\TextExtractor;
 use App\Services\Plagiarism\UploadAssembler;
@@ -33,6 +35,7 @@ class ArchiveImportController extends Controller
         $this->uploads->cleanupStale((int) Auth::id());
 
         $filieres = Filiere::query()->orderBy('nom')->get();
+        $annees = AnneeAcademique::query()->orderByDesc('libelle')->get();
         $memoiresImportes = Memoire::with('filiere')
             ->whereNull('etudiant_id')
             ->where('statut', 'archive')
@@ -41,6 +44,7 @@ class ArchiveImportController extends Controller
 
         return view('admin.memoires.importer', [
             'filieres' => $filieres,
+            'annees' => $annees,
             'memoiresImportes' => $memoiresImportes,
         ]);
     }
@@ -85,13 +89,14 @@ class ArchiveImportController extends Controller
     }
 
     /**
-     * Assemble les fragments envoyés depuis la dropzone et extrait le résumé via Gemini
-     * afin que la bibliothécaire puisse le lire et vérifier sa conformité avant publication.
+     * Assemble les fragments envoyés depuis la dropzone et détecte automatiquement via Gemini
+     * le résumé, le titre, les auteurs, les mots-clés, l'encadreur, l'année et la filière
+     * afin que la bibliothécaire vérifie et complète avant publication.
      */
     public function analyzeResume(
         Request $request,
         TextExtractor $extractor,
-        GeminiResumeExtractor $resumeExtractor,
+        GeminiMemoireExtractor $memoireExtractor,
     ): JsonResponse {
         $this->autoriserBibliothecaire();
 
@@ -108,13 +113,23 @@ class ArchiveImportController extends Controller
             $this->verifierSignaturePdf($cheminTemp);
 
             $texteDixPages = $extractor->extractFirstPages($cheminTemp, 10);
-            $resumeDetecte = $resumeExtractor->extract($texteDixPages);
+            $metadonnees = $memoireExtractor->extract($texteDixPages);
+            $filiereDetectee = $this->trouverFiliere($metadonnees['filiere'] ?? null);
+            $anneeDetectee = $this->trouverAnneeAcademique($metadonnees['annee'] ?? null);
 
             return response()->json([
                 'upload_id' => $uploadId,
                 'total' => (int) $validated['total'],
-                'resume' => $resumeDetecte,
-                'message' => 'Résumé détecté avec succès. Vérifiez son contenu avant de publier au catalogue.',
+                'resume' => $metadonnees['resume'],
+                'titre' => $metadonnees['titre'],
+                'auteur' => $metadonnees['auteur'],
+                'mots_cles' => $metadonnees['mots_cles'],
+                'encadreur_nom' => $metadonnees['encadreur_nom'],
+                'annee' => $metadonnees['annee'],
+                'filiere' => $metadonnees['filiere'],
+                'filiere_id' => $filiereDetectee?->id,
+                'annee_academique_id' => $anneeDetectee?->id,
+                'message' => 'Mémoire analysé avec succès. Vérifiez les informations détectées, choisissez l’année scolaire puis publiez au catalogue.',
             ]);
         } catch (InvalidArgumentException|RuntimeException $exception) {
             $this->uploads->delete($userId, $uploadId);
@@ -150,7 +165,8 @@ class ArchiveImportController extends Controller
             'titre' => ['required', 'string', 'max:255'],
             'auteur' => ['required', 'string', 'max:255'],
             'filiere_id' => ['required', 'integer', Rule::exists('filieres', 'id')],
-            'annee' => ['required', 'string', 'max:20'],
+            'annee_academique_id' => ['nullable', 'integer', Rule::exists('annee_academiques', 'id'), 'required_without:annee'],
+            'annee' => ['nullable', 'string', 'max:20', 'required_without:annee_academique_id'],
             'encadreur_nom' => ['nullable', 'string', 'max:255'],
             'mots_cles' => ['nullable', 'string', 'max:255'],
             'resume' => ['nullable', 'string', 'max:10000'],
@@ -162,6 +178,8 @@ class ArchiveImportController extends Controller
             'auteur.required' => 'Le nom de l’auteur est obligatoire.',
             'filiere_id.required' => 'Veuillez sélectionner la filière.',
             'annee.required' => 'L’année de soutenance est obligatoire.',
+            'annee_academique_id.required_without' => 'Veuillez sélectionner l’année académique.',
+            'annee.required_without' => 'Veuillez sélectionner l’année académique.',
             'fichier_pdf.required_without' => 'Veuillez sélectionner le fichier PDF du mémoire.',
             'fichier_pdf.mimes' => 'Le document doit obligatoirement être au format PDF.',
             'fichier_pdf.max' => 'Le fichier PDF ne doit pas dépasser 20 Mo en envoi direct.',
@@ -191,12 +209,17 @@ class ArchiveImportController extends Controller
 
             $texte = $this->extraireTexteSansBloquer($cheminAbsolu, $extractor);
             $filiere = Filiere::findOrFail($validated['filiere_id']);
+            $anneeAcademique = filled($validated['annee_academique_id'] ?? null)
+                ? AnneeAcademique::find($validated['annee_academique_id'])
+                : null;
+            $libelleAnnee = $anneeAcademique?->libelle ?? trim((string) ($validated['annee'] ?? ''));
 
             $memoire = Memoire::create([
                 'etudiant_id' => null,
                 'filiere_id' => $filiere->id,
                 'filiere' => $filiere->nom,
-                'annee' => trim($validated['annee']),
+                'annee_academique_id' => $anneeAcademique?->id,
+                'annee' => $libelleAnnee,
                 'auteur' => trim($validated['auteur']),
                 'titre' => trim($validated['titre']),
                 'encadreur_nom' => filled($validated['encadreur_nom'] ?? null) ? trim($validated['encadreur_nom']) : null,
@@ -275,6 +298,7 @@ class ArchiveImportController extends Controller
         return view('admin.memoires.importer-edit', [
             'memoire' => $memoire->load('filiere'),
             'filieres' => Filiere::query()->orderBy('nom')->get(),
+            'annees' => AnneeAcademique::query()->orderByDesc('libelle')->get(),
         ]);
     }
 
@@ -294,7 +318,8 @@ class ArchiveImportController extends Controller
             'titre' => ['required', 'string', 'max:255'],
             'auteur' => ['required', 'string', 'max:255'],
             'filiere_id' => ['required', 'integer', Rule::exists('filieres', 'id')],
-            'annee' => ['required', 'string', 'max:20'],
+            'annee_academique_id' => ['nullable', 'integer', Rule::exists('annee_academiques', 'id')],
+            'annee' => ['nullable', 'string', 'max:20'],
             'encadreur_nom' => ['nullable', 'string', 'max:255'],
             'mots_cles' => ['nullable', 'string', 'max:255'],
             'resume' => ['nullable', 'string', 'max:5000'],
@@ -310,11 +335,15 @@ class ArchiveImportController extends Controller
 
         try {
             $filiere = Filiere::findOrFail($validated['filiere_id']);
+            $anneeAcademique = filled($validated['annee_academique_id'] ?? null)
+                ? AnneeAcademique::find($validated['annee_academique_id'])
+                : null;
 
             $donnees = [
                 'filiere_id' => $filiere->id,
                 'filiere' => $filiere->nom,
-                'annee' => trim($validated['annee']),
+                'annee_academique_id' => $anneeAcademique?->id ?? $memoire->annee_academique_id,
+                'annee' => $anneeAcademique?->libelle ?? trim((string) ($validated['annee'] ?? $memoire->annee)),
                 'auteur' => trim($validated['auteur']),
                 'titre' => trim($validated['titre']),
                 'encadreur_nom' => filled($validated['encadreur_nom'] ?? null) ? trim($validated['encadreur_nom']) : null,
@@ -390,6 +419,53 @@ class ArchiveImportController extends Controller
         $memoire->delete();
 
         return back()->with('success', 'L’ancien mémoire et son fichier PDF ont été supprimés.');
+    }
+
+    private function trouverFiliere(?string $valeur): ?Filiere
+    {
+        $recherche = $this->normaliser($valeur);
+        if ($recherche === '') {
+            return null;
+        }
+
+        $filieres = Filiere::query()->get();
+
+        return $filieres->first(function (Filiere $filiere) use ($recherche): bool {
+            $nom = $this->normaliser($filiere->nom);
+            $code = $this->normaliser($filiere->code);
+
+            return $nom === $recherche
+                || $code === $recherche
+                || str_contains($recherche, $nom)
+                || str_contains($nom, $recherche)
+                || ($code !== '' && preg_match('/\b'.preg_quote($code, '/').'\b/u', $recherche) === 1);
+        });
+    }
+
+    private function trouverAnneeAcademique(?string $valeur): ?AnneeAcademique
+    {
+        $recherche = $this->normaliser($valeur);
+        if ($recherche === '') {
+            return null;
+        }
+
+        $annees = AnneeAcademique::query()->get();
+
+        return $annees->first(function (AnneeAcademique $annee) use ($recherche): bool {
+            $libelle = $this->normaliser($annee->libelle);
+            if ($libelle === '') {
+                return false;
+            }
+
+            return $libelle === $recherche
+                || str_contains($recherche, $libelle)
+                || str_contains($libelle, $recherche);
+        });
+    }
+
+    private function normaliser(?string $valeur): string
+    {
+        return preg_replace('/[^a-z0-9]/', '', mb_strtolower(trim((string) $valeur)));
     }
 
     private function autoriserBibliothecaire(): void

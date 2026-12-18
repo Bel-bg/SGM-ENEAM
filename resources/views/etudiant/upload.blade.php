@@ -95,10 +95,7 @@
                                         </option>
                                     @endforeach
                                 @else
-                                    <option value="1" {{ old('filiere_id') == '1' ? 'selected' : '' }}>Analyse Informatique et Programmation (AIP)</option>
-                                    <option value="2" {{ old('filiere_id') == '2' ? 'selected' : '' }}>Informatique de Gestion (IG)</option>
-                                    <option value="3" {{ old('filiere_id') == '3' ? 'selected' : '' }}>Statistique</option>
-                                    <option value="4" {{ old('filiere_id') == '4' ? 'selected' : '' }}>Planification et Gestion des Projets</option>
+                                    <option value="" disabled>Aucune filière disponible</option>
                                 @endif
                             </select>
                         </div>
@@ -122,8 +119,7 @@
                                         </option>
                                     @endforeach
                                 @else
-                                    <option value="1" {{ old('annee_academique_id') == '1' ? 'selected' : '' }}>2025 - 2026</option>
-                                    <option value="2" {{ old('annee_academique_id') == '2' ? 'selected' : '' }}>2024 - 2025</option>
+                                    <option value="" disabled>Aucune année disponible</option>
                                 @endif
                             </select>
                         </div>
